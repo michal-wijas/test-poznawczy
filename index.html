@@ -686,26 +686,23 @@
         }
       }
 
-      function showInstructions() {
-        app.innerHTML = `
-          <div class="wrap">
-            <div class="card">
-              <h1>Zadanie uwagi selektywnej</h1>
-              <p>Na ekranie będzie pojawiać się rząd <strong>5 strzałek</strong>, np.:</p>
-              <div style="text-align:center;font-family:monospace;font-size:1.7rem;font-weight:800;letter-spacing:0.15em;margin:10px 0 14px">
-                ← ← <span style="color:#2563eb;text-decoration:underline">→</span> ← ←
-              </div>
-              <p>Twoim zadaniem jest wskazać kierunek <strong>WYŁĄCZNIE ŚRODKOWEJ strzałki</strong>, naciskając przycisk <strong>←</strong> lub <strong>→</strong> na dole ekranu (ignoruj strzałki po bokach).</p>
-              <div class="alert warn">
-                Masz dokładnie <strong>45 sekund</strong>. Reaguj <strong>jak najszybciej i jak najdokładniej</strong> — za poprawną odpowiedź dostajesz <strong>+1 pkt</strong>, za błąd lub brak reakcji <strong>-1 pkt</strong>. Liczy się wynik końcowy.
-              </div>
-              <p class="sub">Najpierw wykonasz 8 krótkich prób treningowych (nie wliczane do wyniku).</p>
-              <button id="btn-start-practice" type="button" class="btn">Rozpocznij 8 prób treningowych</button>
-            </div>
-          </div>
-        `;
-        document.getElementById('btn-start-practice').addEventListener('click', () => runFlanker('practice'));
-      }
+            function showInstructions() {
+              app.innerHTML = `
+                <div class="wrap">
+                  <div class="card">
+                    <h1>Zadanie uwagi selektywnej</h1>
+                    <p>Na ekranie będzie pojawiać się rząd <strong>5 strzałek</strong>, np.:</p>
+                    <div style="text-align:center;font-family:monospace;font-size:1.7rem;font-weight:800;letter-spacing:0.15em;margin:10px 0 14px">
+                      ← ← <span style="color:#2563eb;text-decoration:underline">→</span> ← ←
+                    </div>
+                    <p>Twoim zadaniem jest wskazać kierunek <strong>WYŁĄCZNIE ŚRODKOWEJ strzałki</strong>, naciskając przycisk <strong>←</strong> lub <strong>→</strong> na dole ekranu (ignoruj strzałki po bokach).</p>
+                    <p class="sub">Najpierw wykonasz 8 krótkich prób treningowych z informacją zwrotną (nie wliczane do wyniku), aby opanować zasadę.</p>
+                    <button id="btn-start-practice" type="button" class="btn">Rozpocznij 8 prób treningowych</button>
+                  </div>
+                </div>
+              `;
+              document.getElementById('btn-start-practice').addEventListener('click', () => runFlanker('practice'));
+            }
 
       function makeBlock(repeats = 4) {
         const base = [
@@ -912,18 +909,21 @@
         nextTrial();
       }
 
-      function showPreMainScreen() {
-        app.innerHTML = `
-          <div class="wrap">
-            <div class="card" style="text-align:center">
-              <h1>Trening zakończony!</h1>
-              <p>Za chwilę rozpocznie się właściwy test (<strong>45 sekund</strong>). Podczas testu nie będzie komunikatów o poprawności — pracuj możliwie szybko i dokładnie aż do zakończenia czasu.</p>
-              <button id="btn-start-main" type="button" class="btn">Rozpocznij test właściwy (45 s)</button>
+        function showPreMainScreen() {
+          app.innerHTML = `
+            <div class="wrap">
+              <div class="card">
+                <h1 style="text-align:center">Trening zakończony!</h1>
+                <div class="alert warn">
+                  Za chwilę rozpocznie się test właściwy — masz dokładnie <strong>45 sekund</strong>. Reaguj <strong>jak najszybciej i jak najdokładniej</strong>: za poprawną odpowiedź dostajesz <strong>+1 pkt</strong>, za błąd lub brak reakcji <strong>-1 pkt</strong>. Liczy się wynik końcowy.
+                </div>
+                <p class="sub">Podczas testu nie będzie już komunikatów o poprawności — pracuj bez przerwy aż do zakończenia czasu.</p>
+                <button id="btn-start-main" type="button" class="btn">Rozpocznij test właściwy (45 s)</button>
+              </div>
             </div>
-          </div>
-        `;
-        document.getElementById('btn-start-main').addEventListener('click', () => runFlanker('main'));
-      }
+          `;
+          document.getElementById('btn-start-main').addEventListener('click', () => runFlanker('main'));
+        }
 
       function showStep4Scales() {
         const isCoffee = ctx.group === 'Kawa';
