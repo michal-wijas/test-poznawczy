@@ -505,7 +505,7 @@
             </div>
 
             <div class="field">
-              <label class="q">3. Jak często pijesz kawę?</label>
+              <label class="q">3. Jak często pijesz napoje z dużą zawartością kofeiny: kawę, energetyki, yerba mate, mocną herbatę?</label>
               <div class="opt-grid">
                 <button type="button" class="opt-btn" data-opt="coffee_freq" data-val="Codziennie">Codziennie</button>
                 <button type="button" class="opt-btn" data-opt="coffee_freq" data-val="Kilka razy w tygodniu">Kilka razy w tygodniu</button>
@@ -514,7 +514,7 @@
             </div>
 
             <div class="field">
-              <label class="q">4. Czy piłeś/aś dziś już kawę lub inny napój z kofeiną?</label>
+              <label class="q">4. Czy  w ciągu ostatnich 4 godzin spożywałeś/aś kofeinę (kawę, energetyk, yerba mate, mocną herbatę)?</label>
               <div class="opt-grid cols-2">
                 <button type="button" class="opt-btn" data-opt="caffeine_today" data-val="Tak">Tak</button>
                 <button type="button" class="opt-btn" data-opt="caffeine_today" data-val="Nie">Nie</button>
@@ -544,8 +544,8 @@
         const code = normalizeCode(codeInput.value);
         if (!code) return showErr('Wpisz dokładnie 4 cyfry kodu anonimowego.');
         if (!state.group) return showErr('Wybierz swoją grupę (Kawa / Woda / Bez napoju).');
-        if (!state.coffee_freq) return showErr('Zaznacz, jak często pijesz kawę.');
-        if (!state.caffeine_today) return showErr('Zaznacz, czy piłeś/aś dziś już kofeinę.');
+        if (!state.coffee_freq) return showErr('Zaznacz, jak często pijesz napoje z kofeiną.');
+        if (!state.caffeine_today) return showErr('Zaznacz, czy w ciągu ostatnich 4 godzin spożywałeś/aś kofeinę.');
         if (!state.energy_t0 || !state.focus_t0 || !state.sleepiness_t0) {
           return showErr('Uzupełnij wszystkie trzy skale (Energia, Skupienie, Senność).');
         }
@@ -699,21 +699,25 @@
               <div class="alert warn">
                 Masz dokładnie <strong>45 sekund</strong>. Reaguj <strong>jak najszybciej i jak najdokładniej</strong> — za poprawną odpowiedź dostajesz <strong>+1 pkt</strong>, za błąd lub brak reakcji <strong>-1 pkt</strong>. Liczy się wynik końcowy.
               </div>
-              <p class="sub">Najpierw wykonasz 4 krótkie próby treningowe (nie wliczane do wyniku).</p>
-              <button id="btn-start-practice" type="button" class="btn">Rozpocznij 4 próby treningowe</button>
+              <p class="sub">Najpierw wykonasz 8 krótkich prób treningowych (nie wliczane do wyniku).</p>
+              <button id="btn-start-practice" type="button" class="btn">Rozpocznij 8 prób treningowych</button>
             </div>
           </div>
         `;
         document.getElementById('btn-start-practice').addEventListener('click', () => runFlanker('practice'));
       }
 
-      function makeBlock() {
-        const items = [
+      function makeBlock(repeats = 4) {
+        const base = [
           { text: '←←←←←', dir: 'L', cong: true },
           { text: '→→→→→', dir: 'R', cong: true },
           { text: '→→←→→', dir: 'L', cong: false },
           { text: '←←→←←', dir: 'R', cong: false }
         ];
+        const items = [];
+        for (let r = 0; r < repeats; r++) {
+          base.forEach(item => items.push({ ...item }));
+        }
         for (let i = items.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [items[i], items[j]] = [items[j], items[i]];
@@ -727,7 +731,7 @@
           <div class="wrap flanker-box">
             <div class="card">
               <div class="timer-meta">
-                <span id="fl-label">${isPractice ? 'Trening (próba 1 / 4)' : 'Test właściwy'}</span>
+                <span id="fl-label">${isPractice ? 'Trening (próba 1 / 8)' : 'Test właściwy'}</span>
                 <span id="fl-time">${isPractice ? 'Bez limitu' : '45,0 s'}</span>
               </div>
               <div class="timer-track">
@@ -753,7 +757,7 @@
         const btnL = document.getElementById('btn-L');
         const btnR = document.getElementById('btn-R');
 
-        let queue = makeBlock();
+        let queue = makeBlock(isPractice ? 2 : 4);
         let active = true;
         let awaiting = false;
         let currentTrial = null;
@@ -811,7 +815,7 @@
 
         function nextTrial() {
           if (!active) return;
-          if (isPractice && practiceIdx >= 4) {
+          if (isPractice && practiceIdx >= 8) {
             active = false;
             clearAllTimers();
             window.removeEventListener('keydown', onKey);
@@ -821,7 +825,7 @@
           if (queue.length === 0) queue = makeBlock();
           currentTrial = queue.shift();
           if (isPractice) {
-            labelEl.textContent = `Trening (próba ${practiceIdx + 1} / 4)`;
+            labelEl.textContent = `Trening (próba ${practiceIdx + 1} / 8)`;
           }
           fbEl.textContent = '';
           stimEl.textContent = '+';
@@ -952,7 +956,7 @@
 
               ${isCoffee ? `
                 <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0" />
-                ${renderScaleHTML('coffee_effect', '5. Jak wyraźnie czujesz obecnie działanie wypitej kawy?', 'w ogóle nie czuję', 'bardzo wyraźnie czuję')}
+                ${renderScaleHTML('coffee_effect', '5. W jakim stopniu odczuwasz obecnie działanie wypitej kawy?', 'w ogóle nie odczuwam', 'odczuwam bardzo wyraźnie')}
                 <div class="field">
                   <label class="q">6. Po czym głównie to poznajesz? (opcjonalnie, można wybrać kilka)</label>
                   ${cuesHTML}
@@ -994,7 +998,7 @@
             return showErr('Uzupełnij wszystkie wymagane skale 1–10.');
           }
           if (isCoffee && !state.coffee_effect) {
-            return showErr('Oceń w skali 1–10, jak wyraźnie czujesz działanie wypitej kawy.');
+            return showErr('Zaznacz na skali 1–10, w jakim stopniu odczuwasz obecnie działanie wypitej kawy.');
           }
 
           const cues = isCoffee
