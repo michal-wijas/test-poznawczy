@@ -557,7 +557,7 @@
         } catch (err) {
           lastErr = err;
           if (attempt < maxTries) {
-            await new Promise((r) => setTimeout(r, 1500));
+            await new Promise((r) => setTimeout(r, 1200 + Math.random() * 1800));
           }
         }
       }
@@ -895,6 +895,8 @@
         const rtsIncong = [];
 
         let timers = [];
+        let respTimer = null;
+        let trialSeq = 0;
         let tickInterval = null;
         let mainEndsAt = 0;
 
@@ -905,6 +907,10 @@
         }
 
         function clearAllTimers() {
+          if (respTimer !== null) {
+            clearTimeout(respTimer);
+            respTimer = null;
+          }
           timers.forEach((id) => clearTimeout(id));
           timers = [];
           if (tickInterval) {
@@ -943,6 +949,11 @@
         function handleResponse(dir) {
           if (!active || !waitingResp || !currentTrial) return;
           waitingResp = false;
+          if (respTimer !== null) {
+            clearTimeout(respTimer);
+            respTimer = null;
+          }
+          const mySeq = trialSeq;
           const rt = Math.round(performance.now() - stimShownAt);
           const isTimeout = dir === 'TIMEOUT';
           const isOk = !isTimeout && dir === currentTrial.dir;
@@ -960,7 +971,9 @@
               fbEl.className = 'fl-fb bad';
             }
             stimEl.textContent = '';
-            setT(nextTrial, 550);
+            setT(() => {
+              if (active && trialSeq === mySeq) nextTrial();
+            }, 550);
           } else {
             total++;
             if (isOk) {
@@ -974,12 +987,18 @@
               errors++;
             }
             stimEl.textContent = '';
-            setT(nextTrial, ISI_MS);
+            setT(() => {
+              if (active && trialSeq === mySeq) nextTrial();
+            }, ISI_MS);
           }
         }
 
         function nextTrial() {
           if (!active) return;
+          if (respTimer !== null) {
+            clearTimeout(respTimer);
+            respTimer = null;
+          }
           if (!isPractice && performance.now() >= mainEndsAt) {
             finishMain();
             return;
@@ -991,6 +1010,7 @@
             showPreMainScreen();
             return;
           }
+          const mySeq = ++trialSeq;
           if (queue.length === 0) queue = makeBlock();
           currentTrial = queue.shift();
           if (isPractice) {
@@ -1001,12 +1021,15 @@
           stimEl.textContent = '+';
 
           setT(() => {
-            if (!active) return;
+            if (!active || trialSeq !== mySeq) return;
             stimEl.textContent = currentTrial.text;
             stimShownAt = performance.now();
             waitingResp = true;
-            setT(() => {
-              if (waitingResp && active) handleResponse('TIMEOUT');
+            respTimer = setTimeout(() => {
+              respTimer = null;
+              if (active && waitingResp && trialSeq === mySeq) {
+                handleResponse('TIMEOUT');
+              }
             }, MAX_RT_MS);
           }, FIXATION_MS);
         }
@@ -1021,6 +1044,7 @@
         bindDirBtn(btnRight, 'R');
 
         function onKey(e) {
+          if (e.repeat) return;
           if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') handleResponse('L');
           if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') handleResponse('R');
         }
