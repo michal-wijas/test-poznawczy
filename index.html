@@ -85,6 +85,18 @@
     input[type="text"]:focus, input[type="tel"]:focus {
       border-color: var(--primary);
     }
+    input[type="password"] {
+      width: 100%;
+      font-size: 1.05rem;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      font-weight: 600;
+    }
+    input[type="password"]:focus {
+      border-color: var(--primary);
+    }
 
     .opt-grid {
       display: grid;
@@ -507,6 +519,7 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbwI-bgjaMAEFo_i_KUvNDhXmucE8Y5Dd7IHaqTxR0WzenI3X81h6x7HUF8zjuiKuOulWQ/exec';
 
     const META_KEY = 'eksperyment_kawa_meta_v1';
+    const ADMIN_KEY_STORAGE = 'eksperyment_kawa_admin_key_v1';
     const FIXATION_MS = 250;
     const ISI_MS = 100;
     const MAX_RT_MS = 1500;
@@ -1310,7 +1323,110 @@
     // =========================================================================
     // DASHBOARD NA ŻYWO (?etap=wyniki) — WARIANT B (ODSŁANIANIE 1 → 2 → 3)
     // =========================================================================
-    function renderDashboard() {
+    function getAdminKey() {
+      try {
+        return sessionStorage.getItem(ADMIN_KEY_STORAGE) || '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function setAdminKey(key) {
+      try {
+        sessionStorage.setItem(ADMIN_KEY_STORAGE, key);
+      } catch (_) { /* brak sessionStorage */ }
+    }
+
+    function clearAdminKey() {
+      try {
+        sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+      } catch (_) { /* brak sessionStorage */ }
+    }
+
+    async function fetchDashboardData(adminKey) {
+      if (!API_URL || API_URL.includes('WKLEJ_SWOJ_LINK')) {
+        throw new Error('Brak skonfigurowanego API_URL w pliku index.html.');
+      }
+      const sep = API_URL.includes('?') ? '&' : '?';
+      const url = API_URL + sep + 'key=' + encodeURIComponent(adminKey) + '&t=' + Date.now();
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data || data.ok === false) {
+        const err = new Error((data && data.error) || 'Błędne hasło dostępu.');
+        err.authFailed = true;
+        throw err;
+      }
+      return data;
+    }
+
+    function renderDashboardLogin(initialError = '') {
+      app.innerHTML = `
+        <div class="wrap">
+          <div class="card">
+            <h1>Panel wyników – logowanie</h1>
+            <p class="sub">Dostęp wyłącznie dla prowadzącego badanie.</p>
+            <form id="admin-login-form" autocomplete="off">
+              <div class="field">
+                <label class="q" for="inp-admin-key">Hasło dostępu</label>
+                <input id="inp-admin-key" type="password" placeholder="Wpisz hasło prowadzącego" autocomplete="current-password" />
+              </div>
+              <div id="login-err" class="alert err ${initialError ? '' : 'hidden'}">${initialError}</div>
+              <button id="btn-admin-login" type="submit" class="btn">Otwórz panel</button>
+            </form>
+          </div>
+        </div>
+      `;
+
+      const form = document.getElementById('admin-login-form');
+      const keyInput = document.getElementById('inp-admin-key');
+      const errBox = document.getElementById('login-err');
+      const btnLogin = document.getElementById('btn-admin-login');
+
+      const showErr = (msg) => {
+        errBox.textContent = msg;
+        errBox.classList.remove('hidden');
+      };
+
+      keyInput.focus();
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errBox.classList.add('hidden');
+        const key = keyInput.value.trim();
+        if (!key) return showErr('Wpisz hasło dostępu.');
+
+        btnLogin.disabled = true;
+        btnLogin.textContent = 'Sprawdzanie…';
+        try {
+          const data = await fetchDashboardData(key);
+          setAdminKey(key);
+          renderDashboard(key, data);
+        } catch (err) {
+          if (err && err.authFailed) {
+            clearAdminKey();
+            showErr('Błędne hasło dostępu. Spróbuj ponownie.');
+          } else {
+            showErr('Nie udało się połączyć z serwerem: ' + (err ? err.message : 'błąd sieci'));
+          }
+          btnLogin.disabled = false;
+          btnLogin.textContent = 'Otwórz panel';
+          keyInput.focus();
+          keyInput.select();
+        }
+      });
+    }
+
+    function initDashboard() {
+      const savedKey = getAdminKey();
+      if (!savedKey) {
+        renderDashboardLogin();
+        return;
+      }
+      renderDashboard(savedKey, null);
+    }
+
+    function renderDashboard(adminKey, initialData = null) {
       app.innerHTML = `
         <div class="dash-wrap">
           <div class="dash-head">
@@ -1413,7 +1529,7 @@
         });
       });
 
-      window.addEventListener('keydown', (e) => {
+      function onDashKey(e) {
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
@@ -1430,7 +1546,8 @@
             applyRevealStep(revealStep - 1);
           }
         }
-      });
+      }
+      window.addEventListener('keydown', onDashKey);
 
       applyRevealStep(1);
 
@@ -1802,18 +1919,22 @@
         const updEl = document.getElementById('dash-updated');
         errEl.classList.add('hidden');
         try {
-          if (!API_URL || API_URL.includes('WKLEJ_SWOJ_LINK')) {
-            throw new Error('Brak skonfigurowanego API_URL w pliku index.html.');
-          }
-          const sep = API_URL.includes('?') ? '&' : '?';
-          const res = await fetch(API_URL + sep + 't=' + Date.now());
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const data = await res.json();
-          if (data && data.ok === false) throw new Error(data.error || 'Błąd odczytu danych.');
+          const data = await fetchDashboardData(adminKey);
+          setAdminKey(adminKey);
           const now = new Date();
           updEl.textContent = 'Ostatnia aktualizacja: ' + now.toLocaleTimeString('pl-PL');
           buildAndDraw(data);
         } catch (err) {
+          if (err && err.authFailed) {
+            if (autoTimer) {
+              clearInterval(autoTimer);
+              autoTimer = null;
+            }
+            window.removeEventListener('keydown', onDashKey);
+            clearAdminKey();
+            renderDashboardLogin('Błędne hasło dostępu. Zaloguj się ponownie.');
+            return;
+          }
           errEl.textContent = 'Nie udało się pobrać danych: ' + err.message;
           errEl.classList.remove('hidden');
         }
@@ -1838,7 +1959,13 @@
         e.currentTarget.blur();
       });
 
-      fetchAndRender();
+      if (initialData) {
+        const now = new Date();
+        document.getElementById('dash-updated').textContent = 'Ostatnia aktualizacja: ' + now.toLocaleTimeString('pl-PL');
+        buildAndDraw(initialData);
+      } else {
+        fetchAndRender();
+      }
     }
 
     // =========================================================================
@@ -1853,7 +1980,6 @@
             <div class="opt-grid" style="gap:10px">
               <a href="?etap=t0" class="btn" style="text-align:center;text-decoration:none">Część 1 – pomiar bazowy (T0)</a>
               <a href="?etap=t1" class="btn" style="text-align:center;text-decoration:none">Część 2 – zadanie uwagi i skale (T1)</a>
-              <a href="?etap=wyniki" class="opt-btn" style="text-decoration:none">Panel wyników na żywo (dla prowadzącego)</a>
             </div>
           </div>
         </div>
@@ -1863,7 +1989,7 @@
     const etap = (new URLSearchParams(window.location.search).get('etap') || '').toLowerCase();
     if (etap === 't0') renderT0();
     else if (etap === 't1') renderT1();
-    else if (etap === 'wyniki') renderDashboard();
+    else if (etap === 'wyniki') initDashboard();
     else renderMenu();
   </script>
 </body>
