@@ -193,6 +193,74 @@
     .alert.err { background: var(--err-bg); border-color: var(--err-bd); color: var(--err-tx); }
     .hidden { display: none !important; }
 
+    .sending-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 14px;
+      margin-bottom: 14px;
+      border-radius: 12px;
+      background: var(--warn-bg);
+      border: 1.5px solid var(--warn-bd);
+      color: var(--warn-tx);
+      font-size: 0.92rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .spinner {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      border: 3px solid rgba(146, 64, 14, 0.22);
+      border-top-color: var(--warn-tx);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .result-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 14px 0 12px;
+    }
+    .result-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .result-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .result-val {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .result-lbl {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.25;
+    }
+
     /* Flanker UI */
     .fl-wrap {
       max-width: 560px;
@@ -567,6 +635,35 @@
       );
     }
 
+    function onBeforeUnloadSending(e) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+
+    async function sendWithUiGuard(payload, btnSend, sendingBox, sendingMsg) {
+      let slowTimer = null;
+      btnSend.disabled = true;
+      btnSend.textContent = 'Zapisywanie…';
+      sendingMsg.textContent = 'Zapisywanie odpowiedzi… Nie zamykaj karty i nie blokuj ekranu — może to potrwać kilkanaście sekund.';
+      sendingBox.classList.remove('hidden');
+      sendingBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      slowTimer = setTimeout(() => {
+        sendingMsg.textContent = 'Duży ruch, nadal zapisuję — jeszcze chwilę…';
+      }, 5000);
+
+      window.addEventListener('beforeunload', onBeforeUnloadSending);
+      try {
+        return await postWithRetry(payload);
+      } finally {
+        if (slowTimer !== null) {
+          clearTimeout(slowTimer);
+          slowTimer = null;
+        }
+        window.removeEventListener('beforeunload', onBeforeUnloadSending);
+      }
+    }
+
     function renderScaleHTML(name, label, leftAnchor, rightAnchor, selectedVal = null) {
       let btns = '';
       for (let i = 1; i <= 10; i++) {
@@ -661,6 +758,10 @@
             ${renderScaleHTML('sleepiness_t0', '7. Jak bardzo senny/a się teraz czujesz?', 'wcale', 'bardzo mocno')}
 
             <div id="err-box" class="alert err hidden"></div>
+            <div id="sending-box" class="sending-box hidden" role="status" aria-live="polite">
+              <div class="spinner" aria-hidden="true"></div>
+              <div id="sending-msg"></div>
+            </div>
             <button id="btn-send-t0" type="button" class="btn">Wyślij część 1</button>
           </div>
         </div>
@@ -669,6 +770,8 @@
       bindInteractiveButtons(app, state);
       const codeInput = document.getElementById('inp-code');
       const errBox = document.getElementById('err-box');
+      const sendingBox = document.getElementById('sending-box');
+      const sendingMsg = document.getElementById('sending-msg');
       const btnSend = document.getElementById('btn-send-t0');
 
       const showErr = (msg) => {
@@ -695,10 +798,8 @@
 
         saveMeta({ client_id: state.client_id, code: state.code, group: state.group });
 
-        btnSend.disabled = true;
-        btnSend.textContent = 'Wysyłanie...';
         try {
-          await postWithRetry({
+          await sendWithUiGuard({
             stage: 't0',
             client_id: state.client_id,
             code: state.code,
@@ -708,7 +809,7 @@
             energy_t0: state.energy_t0,
             focus_t0: state.focus_t0,
             sleepiness_t0: state.sleepiness_t0
-          });
+          }, btnSend, sendingBox, sendingMsg);
           app.innerHTML = `
             <div class="wrap">
               <div class="card">
@@ -725,6 +826,7 @@
             </div>
           `;
         } catch (err) {
+          sendingBox.classList.add('hidden');
           showErr(err.message);
           btnSend.disabled = false;
           btnSend.textContent = 'Spróbuj wysłać ponownie';
@@ -1092,7 +1194,11 @@
               ` : ''}
 
               <div id="err-box" class="alert err hidden"></div>
-              <button id="btn-send-t1" type="button" class="btn">Wyślij wyniki</button>
+              <div id="sending-box" class="sending-box hidden" role="status" aria-live="polite">
+                <div class="spinner" aria-hidden="true"></div>
+                <div id="sending-msg"></div>
+              </div>
+              <button id="btn-send-t1" type="button" class="btn">Wyślij i zobacz swój wynik</button>
             </div>
           </div>
         `;
@@ -1122,6 +1228,8 @@
         }
 
         const errBox = document.getElementById('err-box');
+        const sendingBox = document.getElementById('sending-box');
+        const sendingMsg = document.getElementById('sending-msg');
         const btnSend = document.getElementById('btn-send-t1');
         const showErr = (msg) => {
           errBox.textContent = msg;
@@ -1139,11 +1247,8 @@
             return showErr('Zaznacz na skali 1–10, w jakim stopniu odczuwasz obecnie działanie wypitej kawy.');
           }
 
-          btnSend.disabled = true;
-          btnSend.textContent = 'Wysyłanie wyników...';
-
           try {
-            await postWithRetry({
+            await sendWithUiGuard({
               stage: 't1',
               client_id: state.client_id,
               code: state.code,
@@ -1155,18 +1260,43 @@
               sleepiness_t1: state.sleepiness_t1,
               coffee_effect: isCoffee ? state.coffee_effect : '',
               coffee_cues: isCoffee ? state.coffee_cues : []
-            });
+            }, btnSend, sendingBox, sendingMsg);
+
+            const fl = state.flanker || {};
+            const medRtText = typeof fl.flanker_med_rt_ms === 'number' && Number.isFinite(fl.flanker_med_rt_ms)
+              ? `${fl.flanker_med_rt_ms}\u00A0ms`
+              : '–';
+
             app.innerHTML = `
               <div class="wrap">
                 <div class="card">
                   <div class="alert ok">
                     <strong>Dziękujemy! Twoje wyniki zostały zapisane.</strong>
                   </div>
-                  <p>Możesz już odłożyć telefon — za chwilę wspólnie obejrzymy wyniki całej grupy na ekranie.</p>
+                  <div class="result-box">
+                    <div class="result-title">Twój wynik w zadaniu uwagi</div>
+                    <div class="result-grid">
+                      <div class="result-item">
+                        <div class="result-val">${fl.flanker_net}\u00A0pkt</div>
+                        <div class="result-lbl">Wynik końcowy</div>
+                      </div>
+                      <div class="result-item">
+                        <div class="result-val">${fl.flanker_acc_pct}%</div>
+                        <div class="result-lbl">Trafność</div>
+                      </div>
+                      <div class="result-item">
+                        <div class="result-val">${medRtText}</div>
+                        <div class="result-lbl">Mediana czasu reakcji</div>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="sub" style="text-align:center">Zachowaj wynik dla siebie — za chwilę porównamy go ze średnimi na ekranie.</p>
+                  <p style="margin-bottom:0;text-align:center">Możesz już odłożyć telefon.</p>
                 </div>
               </div>
             `;
           } catch (err) {
+            sendingBox.classList.add('hidden');
             showErr(err.message);
             btnSend.disabled = false;
             btnSend.textContent = 'Spróbuj wysłać ponownie';
