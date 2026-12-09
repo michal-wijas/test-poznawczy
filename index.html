@@ -357,39 +357,42 @@
     .dash-wrap {
       max-width: 1180px;
       margin: 0 auto;
-      padding: 16px 20px 24px;
+      padding: 12px 20px 14px;
     }
     .dash-head {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 10px;
+      gap: 10px;
+      margin-bottom: 8px;
     }
-    .dash-title h1 { font-size: 1.55rem; margin: 0 0 2px; }
+    .dash-title h1 { font-size: 1.4rem; margin: 0 0 2px; }
     .dash-controls {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
-      font-size: 0.9rem;
+      gap: 8px 10px;
+      font-size: 0.84rem;
     }
     .dash-controls label {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       cursor: pointer;
       user-select: none;
     }
+    .dash-controls label.chk-muted {
+      color: var(--muted);
+    }
     .btn-sm {
-      padding: 8px 14px;
+      padding: 7px 12px;
       border: none;
       border-radius: 10px;
       background: var(--primary);
       color: #fff;
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       cursor: pointer;
     }
     .btn-sm:hover { background: var(--primary-hover); }
@@ -408,14 +411,14 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
     .pill {
       background: #fff;
       border: 1.5px solid #cbd5e1;
       border-radius: 999px;
-      padding: 5px 13px;
-      font-size: 0.88rem;
+      padding: 4px 12px;
+      font-size: 0.86rem;
       font-weight: 600;
     }
     .pill.coffee { border-color: var(--coffee); color: var(--coffee); }
@@ -425,14 +428,14 @@
     .dash-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 16px;
+      gap: 14px;
     }
     .dash-card {
       position: relative;
       background: #fff;
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 16px 18px 14px;
+      padding: 14px 16px 12px;
       box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
       transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     }
@@ -441,12 +444,18 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 20px;
-      margin-top: 6px;
+      margin-top: 4px;
     }
     .chart-box {
       position: relative;
-      height: 255px;
+      height: 235px;
       width: 100%;
+    }
+    .filter-note {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
     }
 
     /* Wariant B: odsłanianie kart bez przesuwania układu */
@@ -1426,6 +1435,24 @@
       renderDashboard(savedKey, null);
     }
 
+    function isValidFlankerRow(row) {
+      if (!row) return false;
+      const acc = toNum(row.flanker_acc_pct);
+      const medRt = toNum(row.flanker_med_rt_ms);
+      const corr = toNum(row.flanker_correct);
+      const errs = toNum(row.flanker_errors);
+      const totalRaw = toNum(row.flanker_total);
+      const responses = (Number.isFinite(corr) && Number.isFinite(errs))
+        ? corr + errs
+        : totalRaw;
+
+      return (
+        Number.isFinite(acc) && acc >= 60 &&
+        Number.isFinite(responses) && responses >= 15 &&
+        Number.isFinite(medRt) && medRt >= 180
+      );
+    }
+
     function renderDashboard(adminKey, initialData = null) {
       app.innerHTML = `
         <div class="dash-wrap">
@@ -1435,6 +1462,7 @@
               <div id="dash-updated" class="sub">Ładowanie danych...</div>
             </div>
             <div class="dash-controls">
+              <label class="chk-muted"><input id="chk-filter-flanker" type="checkbox" checked /> Filtr jakości Flankera</label>
               <label><input id="chk-show-none" type="checkbox" /> Pokaż też „Bez napoju”</label>
               <label><input id="chk-auto" type="checkbox" /> Auto-odświeżanie (10 s)</label>
               <button id="btn-step" type="button" class="btn-sm btn-step">Odsłoń dalej (1/3) →</button>
@@ -1489,6 +1517,7 @@
               </div>
             </div>
           </div>
+          <div id="flanker-filter-note" class="filter-note hidden"></div>
         </div>
       `;
 
@@ -1643,6 +1672,9 @@
             arousal_t1: a1,
             delta,
             flanker_net: toNum(r.flanker_net),
+            flanker_correct: toNum(r.flanker_correct),
+            flanker_errors: toNum(r.flanker_errors),
+            flanker_total: toNum(r.flanker_total),
             flanker_acc_pct: toNum(r.flanker_acc_pct),
             flanker_med_rt_ms: toNum(r.flanker_med_rt_ms),
             perf_subj: toNum(r.perf_subj),
@@ -1819,9 +1851,20 @@
         // --- Wykres 3a & 3b: Flanker vs. subiektywna sprawność ---
         const fLabels = [], fVals = [], fColors = [], fMeta = [];
         const sLabels = [], sVals = [], sColors = [], sMeta = [];
+        const filterFlankerChk = document.getElementById('chk-filter-flanker');
+        const useFlankerFilter = !filterFlankerChk || filterFlankerChk.checked;
+        let excludedFlanker = 0;
 
         groupsToPlot.forEach((g) => {
-          const rowsF = byGroup[g.key].filter((m) => Number.isFinite(m.flanker_net));
+          const groupRows = byGroup[g.key];
+          const eligibleRows = useFlankerFilter
+            ? groupRows.filter((m) => isValidFlankerRow(m))
+            : groupRows;
+          if (useFlankerFilter) {
+            excludedFlanker += groupRows.length - eligibleRows.length;
+          }
+
+          const rowsF = eligibleRows.filter((m) => Number.isFinite(m.flanker_net));
           const mNet = mean(rowsF.map((m) => m.flanker_net));
           const mAcc = mean(rowsF.map((m) => m.flanker_acc_pct));
           const mRt = mean(rowsF.map((m) => m.flanker_med_rt_ms));
@@ -1830,13 +1873,22 @@
           fColors.push(g.color);
           fMeta.push(`${g.name}: śr.\u00A0${fmt(mNet, 1)}\u00A0pkt (trafność\u00A0${fmt(mAcc, 0)}%, RT\u00A0${fmt(mRt, 0)}\u00A0ms)`);
 
-          const rowsS = byGroup[g.key].filter((m) => Number.isFinite(m.perf_subj));
+          const rowsS = eligibleRows.filter((m) => Number.isFinite(m.perf_subj));
           const mSubj = mean(rowsS.map((m) => m.perf_subj));
           sLabels.push(`${g.name} (n=${rowsS.length})`);
           sVals.push(Number.isFinite(mSubj) ? mSubj : 0);
           sColors.push(g.color);
           sMeta.push(`${g.name}: śr.\u00A0${fmt(mSubj, 1)}\u00A0/\u00A010`);
         });
+
+        const filterNoteEl = document.getElementById('flanker-filter-note');
+        if (useFlankerFilter && excludedFlanker > 0) {
+          filterNoteEl.textContent = `Pominięto: ${excludedFlanker} — trafność < 60%, < 15 odp. lub RT < 180 ms`;
+          filterNoteEl.classList.remove('hidden');
+        } else {
+          filterNoteEl.textContent = '';
+          filterNoteEl.classList.add('hidden');
+        }
 
         destroyChart('flanker');
         charts.flanker = new Chart(document.getElementById('ch-flanker'), {
@@ -1942,6 +1994,10 @@
 
       document.getElementById('btn-refresh').addEventListener('click', (e) => {
         fetchAndRender();
+        e.currentTarget.blur();
+      });
+      document.getElementById('chk-filter-flanker').addEventListener('change', (e) => {
+        if (lastData) buildAndDraw(lastData);
         e.currentTarget.blur();
       });
       document.getElementById('chk-show-none').addEventListener('change', (e) => {
