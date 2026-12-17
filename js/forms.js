@@ -487,6 +487,23 @@ export function renderT1({ app, config, storage, sessionId, allowSkipPractice = 
           ? `${fl.flanker_med_rt_ms}\u00A0ms`
           : '–';
 
+        const debriefContentHTML = (tagText) => `
+          <div class="demo-stage-tag">${tagText}</div>
+          <p style="margin-bottom:8px">W tym eksperymencie dydaktycznym kawa podawana grupie „Kawa” jest w rzeczywistości <strong>kawą bezkofeinową (placebo)</strong>. Demonstracja zestawia wpływ <strong>manipulacji oczekiwaniami</strong> (subiektywne poczucie pobudzenia i samoocena sprawności) z <strong>behawioralnym wykonaniem zmodyfikowanego zadania Flankera</strong>.</p>
+          <p class="demo-stage-desc">Twój wynik został dopisany lokalnie do przykładowej sesji Demo — możesz go teraz zobaczyć na wykresach grupowych.</p>
+          <div class="opt-grid" style="gap:8px">
+            <button id="btn-go-dash" type="button" class="btn">Otwórz panel wyników (z Twoim wynikiem) →</button>
+            <button id="btn-go-method" type="button" class="btn outline">Metodologia i omówienie badania</button>
+          </div>
+        `;
+
+        const bindDemoNav = () => {
+          const goDash = document.getElementById('btn-go-dash');
+          if (goDash) goDash.addEventListener('click', () => onNavigate('?etap=wyniki'));
+          const goMethod = document.getElementById('btn-go-method');
+          if (goMethod) goMethod.addEventListener('click', () => onNavigate('?etap=metodologia'));
+        };
+
         app.innerHTML = `
           <div class="wrap">
             <div class="card">
@@ -515,31 +532,28 @@ export function renderT1({ app, config, storage, sessionId, allowSkipPractice = 
             </div>
             ${isDemo ? `
               <div id="demo-end-panel" class="demo-stage-panel">
-                <div class="demo-stage-tag">Tryb Demo · poza widokiem uczestnika</div>
-                <p class="demo-stage-desc">Dokładnie na tym ekranie kończy badanie student na sali — bez ujawniania celu eksperymentu ani dostępu do wyników grupy.</p>
-                <button id="btn-reveal-debrief" type="button" class="btn secondary">Wyjdź z roli uczestnika: odkryj debriefing i swój wynik →</button>
+                ${allowSkipPractice ? debriefContentHTML('Tryb Demo · podgląd badacza') : `
+                  <div class="demo-stage-tag">Tryb Demo · poza widokiem uczestnika</div>
+                  <p class="demo-stage-desc">Dokładnie na tym ekranie kończy badanie student na sali — bez ujawniania celu eksperymentu ani dostępu do wyników grupy.</p>
+                  <button id="btn-reveal-debrief" type="button" class="btn secondary">Wyjdź z roli uczestnika: odkryj debriefing i swój wynik →</button>
+                `}
               </div>
             ` : ''}
           </div>
         `;
 
-        const revealBtn = document.getElementById('btn-reveal-debrief');
-        const demoPanel = document.getElementById('demo-end-panel');
-        if (revealBtn && demoPanel) {
-          revealBtn.addEventListener('click', () => {
-            demoPanel.innerHTML = `
-              <div class="demo-stage-tag">Tryb Demo · ujawnienie procedury (debriefing)</div>
-              <p style="margin-bottom:8px">W tym eksperymencie dydaktycznym kawa podawana grupie „Kawa” jest w rzeczywistości <strong>kawą bezkofeinową (placebo)</strong>. Demonstracja zestawia wpływ <strong>manipulacji oczekiwaniami</strong> (subiektywne poczucie pobudzenia i samoocena sprawności) z <strong>behawioralnym wykonaniem zmodyfikowanego zadania Flankera</strong>.</p>
-              <p class="demo-stage-desc">Twój wynik został dopisany lokalnie do przykładowej sesji Demo — możesz go teraz zobaczyć na wykresach grupowych.</p>
-              <div class="opt-grid" style="gap:8px">
-                <button id="btn-go-dash" type="button" class="btn">Otwórz panel wyników (z Twoim wynikiem) →</button>
-                <button id="btn-go-method" type="button" class="btn outline">Metodologia i omówienie badania</button>
-              </div>
-            `;
-            document.getElementById('btn-go-dash').addEventListener('click', () => onNavigate('?etap=wyniki'));
-            document.getElementById('btn-go-method').addEventListener('click', () => onNavigate('?etap=metodologia'));
-            demoPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          });
+        if (isDemo && allowSkipPractice) {
+          bindDemoNav();
+        } else {
+          const revealBtn = document.getElementById('btn-reveal-debrief');
+          const demoPanel = document.getElementById('demo-end-panel');
+          if (revealBtn && demoPanel) {
+            revealBtn.addEventListener('click', () => {
+              demoPanel.innerHTML = debriefContentHTML('Tryb Demo · ujawnienie procedury (debriefing)');
+              bindDemoNav();
+              demoPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+          }
         }
       } catch (err) {
         sendingBox.classList.add('hidden');

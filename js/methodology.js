@@ -27,7 +27,9 @@ async function copyTextWithFallback(text) {
   ta.style.top = '-9999px';
   ta.style.left = '-9999px';
   document.body.appendChild(ta);
+  ta.focus({ preventScroll: true });
   ta.select();
+  ta.setSelectionRange(0, text.length);
   let ok = false;
   try {
     ok = document.execCommand('copy');
@@ -49,17 +51,17 @@ export function renderMethodology({ app, config, onNavigate }) {
           Otwarte narzędzie dydaktyczne do przeprowadzania na żywo (na smartfonach uczestników) demonstracji wpływu manipulacji oczekiwaniami (efektu placebo kofeiny) na subiektywne poczucie pobudzenia w zestawieniu z behawioralnym wykonaniem zmodyfikowanego zadania Flankera.
         </p>
         <div class="method-actions">
-          <a href="./docs/przewodnik-prowadzacego.pdf" target="_blank" rel="noopener" class="btn">Pobierz przewodnik dla prowadzącego (PDF, 2 str. A4)</a>
+          <a href="./docs/przewodnik-prowadzacego.pdf" target="_blank" rel="noopener noreferrer" class="btn">Pobierz przewodnik dla prowadzącego (PDF, 2 str. A4)</a>
           <button id="m-go-dash" type="button" class="opt-btn">Otwórz panel wyników (Demo)</button>
           <button id="m-go-part" type="button" class="opt-btn">Przejdź jak uczestnik</button>
-          <a href="${config.repoUrl}" target="_blank" rel="noopener" class="opt-btn">Kod źródłowy na GitHubie</a>
+          <a href="${config.repoUrl}" target="_blank" rel="noopener noreferrer" class="opt-btn">Kod źródłowy na GitHubie</a>
         </div>
       </div>
 
       <section class="method-section">
         <h2>1. Paradygmat poznawczy i konstrukcja pomiaru</h2>
         <p>
-          Procedura łączy prosty schemat powtarzanego pomiaru (<strong>T0 przed napojem → przerwa 15–20 min → T1 po napoju</strong>) z mobilną adaptacją <strong>zadania uwagi selektywnej Flankera</strong>:
+          Procedura łączy schemat powtarzanego pomiaru (<strong>przydział naprzemienny 1–2 z rzutem monetą → T0 przed kubkami z wolnymi rękami → przerwa 15–20 min → T1 po napoju</strong>) z mobilną adaptacją <strong>zadania uwagi selektywnej Flankera</strong>:
         </p>
         <ul>
           <li><strong>Zadanie Flankera:</strong> wzorowane na klasycznym paradygmacie <em>Eriksen, B. A., &amp; Eriksen, C. W. (1974). Effects of noise letters upon the identification of a target letter in a nonsearch task. Perception &amp; Psychophysics, 16(1), 143–149. DOI: 10.3758/BF03203267</em>. Uczestnik wskazuje kierunek środkowej strzałki w rzędzie 5 strzałek (próby zgodne i niezgodne), przy limicie 45 s i punktacji netto (+1 za poprawną odpowiedź, −1 za błąd lub brak reakcji &gt; 1500 ms).</li>
@@ -133,6 +135,7 @@ export function renderMethodology({ app, config, onNavigate }) {
           <li><strong>Rozpad <code>localStorage</code> w WebView → SGIC + „Powtórz kod” + detekcja WebView:</strong> otwieranie linków T0 i T1 w różnych przeglądarkach wbudowanych niszczyło <code>client_id</code>. W v2 wprowadziłem ostrzeżenie przed WebView, kod SGIC z potwierdzeniem oraz pasek diagnostyczny <code>T0 | T1 | Sparowane | Niesparowane</code>.</li>
           <li><strong>Wydłużony odstęp T0→T1 i spóźniony wpis po zajęciach → <code>elapsed_min</code>, <code>session_id</code> i kill-switch:</strong> w v2 dodałem w panelu wyników wyliczanie mediany odstępu T0→T1 (miękkie ostrzeżenie &gt; 30 min), filtrowanie po dacie sesji <code>YYYY-MM-DD</code> oraz zamykanie zapisu jednym przyciskiem (<code>PropertiesService</code> w <code>Code.gs</code>).</li>
           <li><strong>Stabilność mobilna (iOS/Android):</strong> świadomie zrezygnowałem z <code>fetch(..., { keepalive: true })</code> ze względu na problemy przekierowań 302 Google Apps Script na Safari, zastępując je spinnerem, komunikatem po 5 s, <code>beforeunload</code> czyszczonym w <code>finally</code> oraz pokazaniem własnego wyniku po zapisie.</li>
+          <li><strong>Anonimowe podsumowanie sesji w panelu wyników:</strong> dyskretny przycisk <em>„Podsumowanie sesji”</em> (obok znacznika aktualizacji, bez wpływu na rzutnik 16:9) generuje wyłącznie zagregowany raport tekstowy z odchyleniami standardowymi (<code>SD</code>), licznikiem zmian grupy T0→T1 oraz maskowaniem grup i podzbiorów przy <code>n &lt; 3</code> (zero kodów SGIC i wyników jednostkowych).</li>
         </ul>
       </section>
 
@@ -167,7 +170,7 @@ export function renderMethodology({ app, config, onNavigate }) {
 
       <div class="method-footer">
         <p style="margin-bottom:6px">
-          Korzystasz z narzędzia na zajęciach? Możesz podać na slajdzie: ${config.author} (2026), <a href="${config.repoUrl}" target="_blank" rel="noopener" style="color:inherit">github.com/michal-wijas/test-poznawczy</a> (metadane cytowania w pliku <a href="${config.repoUrl}/blob/main/CITATION.cff" target="_blank" rel="noopener" style="color:inherit">CITATION.cff</a>).
+          Korzystasz z narzędzia na zajęciach? Możesz podać na slajdzie: ${config.author} (2026), <a href="${config.repoUrl}" target="_blank" rel="noopener noreferrer" style="color:inherit">github.com/michal-wijas/test-poznawczy</a> (metadane cytowania w pliku <a href="${config.repoUrl}/blob/main/CITATION.cff" target="_blank" rel="noopener noreferrer" style="color:inherit">CITATION.cff</a>).
         </p>
         ${config.author} · Licencja: MIT (kod) + CC BY 4.0 (dokumentacja) · Wersja v2 (Demo/Live)
       </div>

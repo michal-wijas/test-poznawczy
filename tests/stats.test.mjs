@@ -9,6 +9,7 @@ import {
   mean,
   sd,
   median,
+  fmt,
   evaluatePracticeMastery,
   getFlankerAnswered,
   getFlankerRejectionReasons,
@@ -380,4 +381,69 @@ test('buildAnonymousSessionSummary masks exclusion per-group breakdown when any 
   ];
   const s2 = buildAnonymousSessionSummary({ t0Rows: [], t1Rows: t1AllLarge, sessionId: '2026-12-17', isDemo: false, config: CONFIG });
   assert.ok(s2.includes('Wykluczenia jakościowe Flankera: 3/6 (Kawa: 2, Woda: 1, Bez napoju: 0) | powody (wiersz może mieć >1): trafność < 60%: 3'));
+});
+
+test('fmt and buildAnonymousSessionSummary never emit signed zero (-0,0 or +0,0)', () => {
+  assert.equal(fmt(-0.02, 1), '0,0');
+  assert.equal(fmt(0.02, 1), '0,0');
+  assert.equal(fmt(-0.001, 2), '0,00');
+
+  const mkPair = (id, group, a0, a1) => ([
+    { session_id: '2026-12-17', client_id: id, code: 'ZZ011', group, arousal_t0: a0 },
+    { session_id: '2026-12-17', client_id: id, code: 'ZZ011', group, arousal_t1: a1, flanker_net: 45, flanker_answered: 48, flanker_acc_pct: 94, flanker_med_rt_ms: 420, flanker_effect_ms: 30, perf_subj: 7, coffee_effect: 6 }
+  ]);
+  // Mean delta for Woda = (-0.04 + 0.00 - 0.02) / 3 = -0.02 -> rounds to 0,0 (NOT -0,0)
+  // Mean delta for Kawa = (+0.04 + 0.00 + 0.02) / 3 = +0.02 -> rounds to 0,0 (NOT +0,0)
+  const pairs = [
+    mkPair('w1', 'Woda', 5.04, 5.00),
+    mkPair('w2', 'Woda', 5.00, 5.00),
+    mkPair('w3', 'Woda', 5.02, 5.00),
+    mkPair('k1', 'Kawa', 5.00, 5.04),
+    mkPair('k2', 'Kawa', 5.00, 5.00),
+    mkPair('k3', 'Kawa', 5.00, 5.02)
+  ];
+  const s = buildAnonymousSessionSummary({
+    t0Rows: pairs.map((p) => p[0]),
+    t1Rows: pairs.map((p) => p[1]),
+    sessionId: '2026-12-17',
+    isDemo: false,
+    config: CONFIG
+  });
+  assert.ok(!s.includes('-0,0'), `Unexpected -0,0 in:\n${s}`);
+  assert.ok(!s.includes('+0,0'), `Unexpected +0,0 in:\n${s}`);
+  assert.ok(s.includes('Δ śr. 0,0 (SD 0,0)'));
+});
+
+test('pairAndAggregate enforces 1-to-1 SGIC fallback matching and prioritizes exact client_id', () => {
+  // Two students share SGIC AN057; student A keeps client_id, student B lost localStorage (WebView)
+  // Plus a stray duplicate T1 with the same SGIC that must NOT double-pair an already matched T0
+  const t0 = [
+    { session_id: '2026-12-17', client_id: 'cid_A', code: 'AN057', group: 'Kawa', arousal_t0: 5 },
+    { session_id: '2026-12-17', client_id: 'cid_B_old', code: 'AN057', group: 'Woda', arousal_t0: 6 }
+  ];
+  const t1 = [
+    // Student B appears first in T1 with new client_id -> must NOT steal cid_A's T0 row!
+    { session_id: '2026-12-17', client_id: 'cid_B_new', code: 'AN057', group: 'Woda', arousal_t1: 6 },
+    // Student A appears second with exact client_id -> claims cid_A
+    { session_id: '2026-12-17', client_id: 'cid_A', code: 'AN057', group: 'Kawa', arousal_t1: 7 },
+    // Extra T1 with same SGIC but no remaining free T0 -> stays unpaired!
+    { session_id: '2026-12-17', client_id: 'cid_C_stray', code: 'AN057', group: 'Kawa', arousal_t1: 8 }
+  ];
+
+  const agg = pairAndAggregate(t0, t1, { sessionId: '2026-12-17', quality: CONFIG.quality });
+  assert.equal(agg.pairedCount, 2);
+  assert.equal(agg.pairedByClientIdCount, 1);
+  assert.equal(agg.pairedByCodeCount, 1);
+  assert.equal(agg.unpairedT0Count, 0);
+  assert.equal(agg.unpairedT1Count, 1);
+  assert.equal(agg.groupChangedCount, 0);
+
+  const rowA = agg.mergedAll.find((m) => m.client_id === 'cid_A');
+  const rowB = agg.mergedAll.find((m) => m.client_id === 'cid_B_new');
+  const rowC = agg.mergedAll.find((m) => m.client_id === 'cid_C_stray');
+  assert.equal(rowA.pair_method, 'client_id');
+  assert.equal(rowA.arousal_t0, 5);
+  assert.equal(rowB.pair_method, 'code');
+  assert.equal(rowB.arousal_t0, 6);
+  assert.equal(rowC.paired, false);
 });

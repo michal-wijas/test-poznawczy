@@ -1,6 +1,6 @@
 # ============================================================================
 # scripts/generate_demo_data.R
-# Reprodukowalny generator danych syntetycznych dla trybu Demo (N = 54 + 1 późny)
+# Reprodukowalny generator w pełni symulowanych danych dla trybu Demo (N = 54 + 1 późny)
 # Użycie: Rscript scripts/generate_demo_data.R
 # Wymagania: base R + jsonlite
 # ============================================================================
@@ -37,10 +37,10 @@ t1_list <- list()
 
 # ----------------------------------------------------------------------------
 # 1. 48 poprawnych, sparowanych obserwacji (po 16 w grupach Kawa, Woda, Bez napoju)
-#    Wyraźna dysocjacja placebo:
+#    Efekt oczekiwań placebo:
 #    - Kawa: silniejszy wzrost subiektywnego pobudzenia i wyższa samoocena sprawności
 #    - Woda / Bez napoju: brak istotnego wzrostu pobudzenia, niższa samoocena
-#    - Obiektywny Flanker: zbliżony wynik netto i RT we wszystkich 3 grupach
+#    - Behawioralny Flanker: zbliżony wynik netto i RT we wszystkich 3 grupach
 # ----------------------------------------------------------------------------
 groups_main <- c(rep("Kawa", 16), rep("Woda", 16), rep("Bez napoju", 16))
 coffee_freqs <- c("Codziennie", "Kilka razy w tygodniu", "Rzadko lub wcale")
@@ -67,7 +67,7 @@ for (i in seq_along(groups_main)) {
   freq <- sample(coffee_freqs, 1, prob = c(0.45, 0.35, 0.20))
   caf4h <- sample(c("Tak", "Nie"), 1, prob = c(0.25, 0.75))
 
-  # T1: dysocjacja subiektywnego pobudzenia
+  # T1: efekt oczekiwań w subiektywnym pobudzeniu
   if (g == "Kawa") {
     e1 <- clamp(round(e0 + rnorm(1, 1.5, 0.9)), 1, 10)
     f1 <- clamp(round(f0 + rnorm(1, 1.2, 0.9)), 1, 10)
@@ -96,7 +96,7 @@ for (i in seq_along(groups_main)) {
     cues <- list()
   }
 
-  # Obiektywny Flanker: prawostronnie skośne mediany RT (~380–520 ms), zbliżone między grupami
+  # Behawioralny Flanker: prawostronnie skośne mediany RT (~380–520 ms), zbliżone między grupami
   med_rt <- clamp(round(365 + rlnorm(1, meanlog = 4.25, sdlog = 0.36)), 380, 520)
   flanker_eff <- clamp(round(rnorm(1, 44, 11)), 28, 65)
 
@@ -157,7 +157,7 @@ for (i in seq_along(groups_main)) {
 #    #2 pułapka timeoutów (total = 16 >= 15, acc = 63% >= 60%, RT = 460 ms, ale answered = 12 < 15) -> ODRZUCONY
 #    #3 spam klikania (RT = 145 ms < 180 ms przy acc = 80%) -> ODRZUCONY
 #    #4 pusty przebieg (0 odpowiedzi, same timeouty) -> ODRZUCONY
-#    #5 skrajny outlier (10% trafności, wynik netto -40) -> ODRZUCONY
+#    #5 skrajnie niska trafność (10% trafności, wynik netto -40) -> ODRZUCONY
 #    #6 dokładnie na progu (acc = 60%, answered = 15, RT = 180 ms) -> PRZECHODZI
 # ----------------------------------------------------------------------------
 edge_specs <- list(
@@ -300,7 +300,7 @@ t1_list[[length(t1_list) + 1]] <- list(
 
 # ----------------------------------------------------------------------------
 # 4. 1 spóźniony wpis z dnia następnego (session_id = "2026-12-10")
-#    Demonstruje izolację sesji w Dashboardzie (domyślny widok pokazuje 2026-12-09)
+#    Demonstruje izolację sesji w panelu wyników (domyślny widok pokazuje 2026-12-09)
 # ----------------------------------------------------------------------------
 t0_list[[length(t0_list) + 1]] <- list(
   session_id = "2026-12-10",

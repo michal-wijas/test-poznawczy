@@ -94,7 +94,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
           <div class="dash-meta-line">
             <span id="dash-updated" class="sub">Ładowanie danych...</span>
             <span class="dash-meta-sep" aria-hidden="true">·</span>
-            <button id="btn-summary" type="button" class="btn-link-subtle">Podsumowanie sesji</button>
+            <button id="btn-summary" type="button" class="btn-link-subtle" disabled>Podsumowanie sesji</button>
           </div>
         </div>
         <div class="dash-controls">
@@ -106,7 +106,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
           <label class="chk-muted"><input id="chk-only-paired" type="checkbox" /> Tylko sparowane T0+T1</label>
           <label><input id="chk-show-none" type="checkbox" /> „Bez napoju”</label>
           ${!isDemo ? `<label><input id="chk-auto" type="checkbox" /> Auto (10 s)</label>` : ''}
-          <button id="btn-killswitch" type="button" class="btn-sm btn-open" title="Otwiera lub zamyka przyjmowanie nowych odpowiedzi">Zapis: OTWARTY</button>
+          <button id="btn-killswitch" type="button" class="btn-sm btn-open" title="Otwiera lub zamyka przyjmowanie nowych odpowiedzi" disabled>Zapis: OTWARTY</button>
           <button id="btn-step" type="button" class="btn-sm btn-step">Odsłoń dalej (1/3) →</button>
           <button id="btn-refresh" type="button" class="btn-sm">Odśwież</button>
         </div>
@@ -222,9 +222,10 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
   const summaryCopyStatus = document.getElementById('summary-copy-status');
 
   function openSummaryModal() {
+    if (!lastData) return;
     const reportText = buildAnonymousSessionSummary({
-      t0Rows: lastData ? lastData.t0 : [],
-      t1Rows: lastData ? lastData.t1 : [],
+      t0Rows: lastData.t0,
+      t1Rows: lastData.t1,
       sessionId: selectedSession || 'ALL',
       isDemo,
       config
@@ -282,6 +283,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
     if (!copied) {
       summaryTextarea.focus();
       summaryTextarea.select();
+      summaryTextarea.setSelectionRange(0, text.length);
       try {
         copied = document.execCommand('copy');
       } catch (_) {
@@ -436,6 +438,8 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
 
   function buildAndDraw(data) {
     lastData = data;
+    btnSummary.disabled = false;
+    btnKill.disabled = false;
     acceptingResponses = data.accepting_responses !== false;
     updateKillSwitchUI();
     populateSessionDropdown(data);
@@ -502,7 +506,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
       dLabels.push(`${g.name} (n=${paired.length})`);
       dVals.push(Number.isFinite(mDelta) ? mDelta : 0);
       dColors.push(g.color);
-      const sign = Number.isFinite(mDelta) && mDelta > 0 ? '+' : '';
+      const sign = Number.isFinite(mDelta) && mDelta >= 0.05 ? '+' : '';
       t0Info.push(`${g.name}: T0\u00A0=\u00A0${fmt(mT0, 1)}, Δ\u00A0=\u00A0${sign}${fmt(mDelta, 1)}`);
     });
 

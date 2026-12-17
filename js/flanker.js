@@ -117,6 +117,7 @@ export function startFlankerFlow({
   function showPreMainScreen() {
     const fullSec = Math.round((fCfg.mainDurationMs || 45000) / 1000);
     const quickSec = Math.round((fCfg.demoQuickDurationMs || 15000) / 1000);
+    const defaultQuick = isDemo && allowSkipPractice;
 
     app.innerHTML = `
       <div class="wrap">
@@ -130,19 +131,22 @@ export function startFlankerFlow({
             <div class="field" style="margin-bottom:14px">
               <label class="q">Czas trwania w trybie Demo:</label>
               <div class="opt-grid cols-2">
-                <button type="button" id="dur-quick" class="opt-btn selected">Szybki podgląd (${quickSec} s)</button>
-                <button type="button" id="dur-full" class="opt-btn">Pełny test (${fullSec} s)</button>
+                <button type="button" id="dur-full" class="opt-btn ${defaultQuick ? '' : 'selected'}">Pełny test (${fullSec} s)</button>
+                <button type="button" id="dur-quick" class="opt-btn ${defaultQuick ? 'selected' : ''}">Szybki podgląd (${quickSec} s)</button>
               </div>
+              <div class="sgic-hint">Pełny test (${fullSec} s) daje wynik porównywalny ze średnimi na wykresach i bezpiecznie przekracza próg 15 odpowiedzi; szybki podgląd (${quickSec} s) służy tylko do sprawdzenia mechaniki zadania.</div>
             </div>
           ` : ''}
-          <button id="btn-start-main" type="button" class="btn">Rozpocznij test właściwy (${isDemo ? quickSec : fullSec} s)</button>
+          <button id="btn-start-main" type="button" class="btn">Rozpocznij test właściwy (${defaultQuick ? quickSec : fullSec} s)</button>
         </div>
       </div>
     `;
 
     const startBtn = document.getElementById('btn-start-main');
     if (isDemo) {
-      selectedMainDurationMs = fCfg.demoQuickDurationMs || 15000;
+      selectedMainDurationMs = defaultQuick
+        ? (fCfg.demoQuickDurationMs || 15000)
+        : (fCfg.mainDurationMs || 45000);
       const btnQuick = document.getElementById('dur-quick');
       const btnFull = document.getElementById('dur-full');
       btnQuick.addEventListener('click', () => {

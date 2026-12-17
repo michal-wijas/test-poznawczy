@@ -31,7 +31,8 @@ export function median(arr) {
 
 export function fmt(v, dec = 1) {
   if (!Number.isFinite(v)) return '–';
-  return v.toFixed(dec).replace('.', ',');
+  const rounded = Math.abs(v) < (0.5 / Math.pow(10, dec)) ? 0 : v;
+  return rounded.toFixed(dec).replace('.', ',');
 }
 
 /**
@@ -231,27 +232,52 @@ export function pairAndAggregate(t0RowsRaw = [], t1RowsRaw = [], opts = {}) {
     const cid = String(r.client_id || '').trim();
     const code = preserveCodeString(r.code);
     if (cid) t0ByCid.set(cid, entry);
-    if (code) t0ByCode.set(code, entry);
+    if (code) {
+      if (!t0ByCode.has(code)) t0ByCode.set(code, []);
+      t0ByCode.get(code).push(entry);
+    }
   });
 
+  // Dwuetapowe parowanie 1-do-1: najpierw dokładne dopasowania po client_id,
+  // a dopiero potem zapasowe po kodzie SGIC (bez ponownego użycia tego samego wiersza T0).
   const matchedT0Indices = new Set();
+  const matches = new Array(t1Rows.length).fill(null);
+
+  t1Rows.forEach((r, i) => {
+    const cid = String(r.client_id || '').trim();
+    const byCid = cid ? t0ByCid.get(cid) || null : null;
+    if (byCid && !matchedT0Indices.has(byCid.idx)) {
+      matchedT0Indices.add(byCid.idx);
+      matches[i] = { entry: byCid, method: 'client_id' };
+    }
+  });
+
+  t1Rows.forEach((r, i) => {
+    if (matches[i]) return;
+    const code = preserveCodeString(r.code);
+    const candidates = code ? t0ByCode.get(code) || [] : [];
+    const freeEntry = candidates.find((e) => !matchedT0Indices.has(e.idx)) || null;
+    if (freeEntry) {
+      matchedT0Indices.add(freeEntry.idx);
+      matches[i] = { entry: freeEntry, method: 'code' };
+    }
+  });
+
   let pairedCount = 0;
   let pairedByClientIdCount = 0;
   let pairedByCodeCount = 0;
   let groupChangedCount = 0;
 
-  const mergedAll = t1Rows.map((r) => {
+  const mergedAll = t1Rows.map((r, i) => {
     const cid = String(r.client_id || '').trim();
     const code = preserveCodeString(r.code);
-    const byCid = cid ? t0ByCid.get(cid) || null : null;
-    const byCode = !byCid && code ? t0ByCode.get(code) || null : null;
-    const matchEntry = byCid || byCode || null;
+    const mInfo = matches[i];
+    const matchEntry = mInfo ? mInfo.entry : null;
     const match = matchEntry ? matchEntry.row : null;
-    const pairMethod = byCid ? 'client_id' : (byCode ? 'code' : 'none');
+    const pairMethod = mInfo ? mInfo.method : 'none';
     if (matchEntry) {
-      matchedT0Indices.add(matchEntry.idx);
       pairedCount++;
-      if (byCid) pairedByClientIdCount++;
+      if (pairMethod === 'client_id') pairedByClientIdCount++;
       else pairedByCodeCount++;
     }
 
@@ -360,8 +386,9 @@ function formatMeanSd(values, dec = 1, opts = {}) {
   }
   const m = mean(valid);
   const s = sd(valid);
-  const sign = showPlus && m > 0 ? '+' : '';
-  return `${sign}${fmt(m, dec)}${unit} (SD ${fmt(s, dec)})`;
+  const roundedM = Math.abs(m) < (0.5 / Math.pow(10, dec)) ? 0 : m;
+  const sign = showPlus && roundedM > 0 ? '+' : '';
+  return `${sign}${fmt(roundedM, dec)}${unit} (SD ${fmt(s, dec)})`;
 }
 
 function maskBelowMin(n) {

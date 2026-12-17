@@ -34,9 +34,9 @@ Everything is controlled from a single configuration file — [`config.js`](./co
 | Data backend | Fully simulated local dataset (`data/demo-data.json`) + `localStorage` overlay | Google Apps Script Web App (`apps-script/Code.gs`) |
 | Landing screen (`/`) | **Fork screen:** Participant path (no spoiler) vs. Researcher path | Neutral student menu (`liveMenuStages: ['t0', 't1']`), zero spoilers |
 | Methodology tab & demo banner | Visible (`?etap=metodologia`) + 2-page PDF download | **Disabled & removed from DOM** (`?etap=metodologia` blocked) |
-| Word *"placebo"* / Debriefing | Shown only in Researcher path or **after** T1 submission | **Absent** from student views and `<title>` |
+| Word *"placebo"* / Debriefing | Shown only in Researcher path or in the external Demo panel **after** exiting the participant view post-T1 | **Absent** from student views and `<title>` |
 | Flanker shortcuts | 15 s quick preview / 45 s full; optional skip-practice in researcher view | Strictly 12 practice trials with mastery gate + 45 s main test |
-| Live Dashboard (`?etap=wyniki`) | Unlocked with simulated demo data + visitor's own appended result | Protected by `ADMIN_KEY` (`sessionStorage` + `?key=` query param) |
+| Live Dashboard (Results Panel, `?etap=wyniki`) | Unlocked with simulated demo data + visitor's result + anonymous session summary preview | Protected by `ADMIN_KEY` (`sessionStorage` + `?key=` query param) + anonymous session summary (`n < 3` masked) |
 
 If `mode: 'live'` is set with an empty `apiUrl`, the application renders a configuration error rather than falling back to Demo mode, guaranteeing no accidental spoiler leak in class.
 
@@ -75,7 +75,7 @@ Operational and data-quality metrics observed during the live classroom deployme
 2. **Mobile screen-lock UX (iOS Safari / Android Chrome):** I deliberately rejected `fetch(..., { keepalive: true })` due to cross-origin `302` redirect fragility on Google Apps Script in Safari/WebKit. Instead, I implemented a behavioral guard: an animated CSS spinner, a 5 s high-traffic reassurance message, `beforeunload` attached strictly during `postWithRetry` (cleaned in `finally`), and displaying the participant's personal Flanker metrics only after confirmed save.
 3. **In-app WebView `localStorage` fragmentation:** Most students opened T0/T1 links inside Messenger/Teams WebViews, splitting `client_id`. In v2, I replaced the phone-number suffix with a 5-char SGIC + confirmation field, added automatic WebView detection with a Safari/Chrome prompt, and added a Dashboard pairing diagnostics strip (`T0 | T1 | Sparowane | Niesparowane`).
 4. **~1/3 of runs excluded by a priori Flanker data-quality criteria despite normal RTs:** This pattern pointed to instruction misunderstanding (clicking flanking arrows instead of the middle arrow). In v2, I replaced the 8-trial practice with a **12-trial balanced mastery gate** (`≥ 9/12` overall & `≥ 4/6` incongruent, max 3 attempts) and added per-group exclusion counts directly on Card 3.
-5. **Extended T0→T1 gap & late post-class submission:** In v2, I added median `elapsed_min` tracking (soft warning `> 30 min`), `session_id` (`YYYY-MM-DD`) isolation, an idempotent `(session_id, client_id)` upsert inside `LockService`, and a Dashboard kill-switch (`PropertiesService`).
+5. **Extended T0→T1 gap, late post-class submission & aggregated reporting:** In v2, I added median `elapsed_min` tracking (soft warning `> 30 min`), `session_id` (`YYYY-MM-DD`) isolation, an idempotent `(session_id, client_id)` upsert inside `LockService`, a one-click kill-switch (`PropertiesService`), 6 ready-to-use debriefing discussion questions, and a discrete **Anonymous Session Summary** modal (aggregated means + sample `SD`, T0→T1 group-change counter, and `n < 3` disclosure masking with complementary suppression).
 
 ---
 
@@ -135,7 +135,7 @@ Version v2 grew directly out of real classroom failure modes — concrete method
 
 - **Anonymous 20-second form (no login, no email required):** [Report a critique or snag →](https://forms.gle/u5rdB97vwg2FbgnL8)
 - **Technical bugs & code issues:** [GitHub Issues](https://github.com/michal-wijas/test-poznawczy/issues)
-- **Direct email:** available via the *"Kopiuj adres e-mail"* button in the *Methodology* tab on the [live GitHub Pages Demo](https://michal-wijas.github.io/test-poznawczy/?etap=metodologia).
+- **Direct email:** available via the *"Kopiuj adres e-mail"* (*"Copy email address"*) button in the *Methodology* tab on the [live GitHub Pages Demo](https://michal-wijas.github.io/test-poznawczy/?etap=metodologia).
 
 ---
 

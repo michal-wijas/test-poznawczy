@@ -8,7 +8,7 @@
 [![Licencja dokumentacji: CC BY 4.0](https://img.shields.io/badge/Licencja_dokumentacji-CC_BY_4.0-lightgrey.svg)](./LICENSE)
 [![Architektura: Zero-Build ES Modules](https://img.shields.io/badge/Architektura-Zero--Build_ES_Modules-0f172a.svg)](#architektura)
 
-Otwarte narzędzie dydaktyczne (bez bundlera i bez własnego serwera) do przeprowadzania na żywo (na smartfonach uczestników) demonstracji wpływu manipulacji oczekiwaniami (efektu placebo kofeiny) na subiektywne poczucie pobudzenia w zestawieniu z behawioralnym wykonaniem zmodyfikowanego zadania Flankera. Uczestnicy wypełniają pomiary T0/T1 i zadanie na własnych smartfonach, a prowadzący prezentuje wyniki na rzutniku z progresywnym odsłanianiem wykresów (Wariant B: `1 → 2 → 3`).
+Otwarte narzędzie dydaktyczne (bez bundlera i bez własnego serwera) do przeprowadzania na żywo (na smartfonach uczestników) demonstracji wpływu manipulacji oczekiwaniami (efektu placebo kofeiny) na subiektywne poczucie pobudzenia w zestawieniu z behawioralnym wykonaniem zmodyfikowanego zadania Flankera. Uczestnicy wypełniają pomiary T0/T1 i zadanie na własnych smartfonach, a prowadzący prezentuje wyniki na rzutniku w panelu wyników z progresywnym odsłanianiem wykresów (Wariant B: `1 → 2 → 3`).
 
 ---
 
@@ -18,8 +18,8 @@ Otwarte narzędzie dydaktyczne (bez bundlera i bez własnego serwera) do przepro
 |---|---|
 | ![Ekran rozwidlenia](./docs/screenshots/fork-landing.png) | <img src="./docs/screenshots/flanker-task.png" alt="Zadanie Flankera na telefonie" width="260" /> |
 
-### Dashboard wyników (układ 16:9 pod rzutnik — Wariant B i filtr jakości)
-![Dashboard 16:9](./docs/screenshots/dashboard-16x9.png)
+### Panel wyników (układ 16:9 pod rzutnik — stopniowe odsłanianie, filtr jakości i podsumowanie sesji)
+![Panel wyników 16:9](./docs/screenshots/dashboard-16x9.png)
 
 ---
 
@@ -32,9 +32,9 @@ Całym zachowaniem aplikacji steruje jeden plik konfiguracyjny — [`config.js`]
 | Źródło danych | W pełni symulowany zbiór lokalny (`data/demo-data.json`) + zapis w `localStorage` | Google Apps Script (`apps-script/Code.gs`) + Arkusz Google |
 | Ekran główny (`/`) | **Ekran rozwidlenia (Wariant 6B):** Ścieżka uczestnika vs. Tryb badacza | Neutralne menu studenta (`liveMenuStages: ['t0', 't1']`), brak spoilerów |
 | Zakładka Metodologia i baner Demo | Widoczne (`?etap=metodologia`) + przycisk PDF | **Zablokowane i nieobecne w DOM** |
-| Słowo „placebo” i ekran debriefingu | Wyłącznie w trybie badacza lub **po** zapisaniu T1 w ścieżce uczestnika | **Całkowicie nieobecne** w widoku studenta i w `<title>` |
+| Słowo „placebo” i ekran debriefingu | Wyłącznie w trybie badacza lub w zewnętrznym panelu Demo **po** wyjściu z roli uczestnika po T1 | **Całkowicie nieobecne** w widoku studenta i w `<title>` |
 | Skróty zadania Flankera | Wybór 15 s / 45 s; opcja pominięcia treningu tylko w podglądzie badacza | Zawsze 12 prób z bramką treningową + 45 s testu właściwego |
-| Panel wyników (`?etap=wyniki`) | Odblokowany (z dopisanym lokalnym wynikiem odwiedzającego) | Chroniony hasłem `ADMIN_KEY` (`sessionStorage` + `?key=` w GET) |
+| Panel wyników (`?etap=wyniki`) | Odblokowany (z lokalnym wynikiem i podglądem anonimowego podsumowania sesji) | Chroniony hasłem `ADMIN_KEY` (`sessionStorage` + `?key=` w GET) + anonimowe podsumowanie sesji (`n < 3` maskowane) |
 
 Jeśli ustawisz `mode: 'live'` przy pustym `apiUrl`, aplikacja wyświetli komunikat błędu konfiguracji zamiast przełączać się na Demo — eliminuje to ryzyko przypadkowego ujawnienia procedury na sali.
 
@@ -44,7 +44,8 @@ Jeśli ustawisz `mode: 'live'` przy pustym `apiUrl`, aplikacja wyświetli komuni
 
 - **Zadanie uwagi selektywnej Flankera:** adaptacja klasycznego paradygmatu **Eriksen, B. A., & Eriksen, C. W. (1974).** *Effects of noise letters upon the identification of a target letter in a nonsearch task.* Perception & Psychophysics, 16(1), 143–149. DOI: [10.3758/BF03203267](https://doi.org/10.3758/BF03203267).
   - Wynik netto: `flanker_net = flanker_correct - (flanker_wrong + flanker_timeouts)` (`+1` za poprawną odpowiedź, `−1` za błędny klawisz lub timeout `> 1500 ms`).
-  - **Bramka zrozumienia instrukcji (*mastery gate*):** 12 zbalansowanych prób treningowych (6 zgodnych + 6 niezgodnych); zaliczenie wymaga **≥ 9/12 (75%) poprawnych ogółem ORAZ ≥ 4/6 poprawnych w próbach niezgodnych** (limit 3 podejść). Flaga `practice_passed` zapisywana w T1 ma charakter **informacyjny** (nie blokuje studenta na sali po 3. próbie), natomiast twarde filtrowanie na Karcie 3 Dashboardu opiera się na 3 kryteriach: `flanker_acc_pct >= 60`, `flanker_answered >= 15` (rzeczywiste odpowiedzi bez timeoutów) oraz liczbowa mediana `flanker_med_rt_ms >= 180 ms`.
+  - **Bramka zrozumienia instrukcji (*mastery gate*):** 12 zbalansowanych prób treningowych (6 zgodnych + 6 niezgodnych); zaliczenie wymaga **≥ 9/12 (75%) poprawnych ogółem ORAZ ≥ 4/6 poprawnych w próbach niezgodnych** (limit 3 podejść). Flaga `practice_passed` zapisywana w T1 ma charakter **informacyjny** (nie blokuje studenta na sali po 3. próbie), natomiast twarde filtrowanie na Karcie 3 panelu wyników opiera się na 3 kryteriach: `flanker_acc_pct >= 60`, `flanker_answered >= 15` (rzeczywiste odpowiedzi bez timeoutów) oraz liczbowa mediana `flanker_med_rt_ms >= 180 ms`.
+- **Procedura salowa (3B) i gotowe pytania do debriefingu:** przydział naprzemienny 1–2 z rzutem monetą po odliczeniu → T0 z wolnymi rękami przed rozdaniem kubków → przerwa 15–20 min → T1 (z neutralną furtką „Bez napoju” przy rezygnacji). 6 pytań do dyskusji z 1-zdaniowymi puentami znajduje się w zakładce *Metodologia* (5 skróconych na Stronie 1 przewodnika PDF).
 - **Nota o skalach subiektywnych:** 10-punktowe pytania o energię, skupienie, senność, samoocenę sprawności i odczucie działania kawy są **niewalidowanymi skalami dydaktycznymi *ad hoc*** — służą wyłącznie ilustracji zjawiska na zajęciach. Indeks pobudzenia: `(energia + skupienie + (11 − senność)) / 3`.
 - **Anonimowy kod SGIC:** 5 znaków: 2 pierwsze litery imienia matki (lub dowolne 2 stałe litery wybrane przez uczestnika) + dzień urodzin `01–31` *bez miesiąca* + ostatnia cyfra nr telefonu (np. `AN057`), z obowiązkowym polem **„Powtórz kod”** oraz automatyczną normalizacją polskich znaków (`Ł/ł → L`, wielkie ASCII). Oparte na literaturze parowania anonimowego SGIC (Yurek i in., 2008; Schnell i in., 2010; Audette i in., 2020).
 
@@ -73,7 +74,7 @@ Poniższe wnioski opierają się wyłącznie na metrykach techniczno-operacyjnyc
 2. **Ochrona przed nawykową blokadą ekranu na telefonach:** świadomie zrezygnowałem z `keepalive: true` (niestabilność na przekierowaniach `302` Apps Script w Safari/WebKit) na rzecz spinnera CSS, komunikatu po 5 s, `beforeunload` czyszczonego w `finally` oraz wyświetlenia własnego wyniku Flankera dopiero po zapisie.
 3. **Rozpad `localStorage` w WebView (Messenger/Teams):** u większości uczestników otwarcie linków w wbudowanych przeglądarkach zrywało `client_id`. W v2 zastąpiłem końcówkę numeru telefonu kodem SGIC z polem potwierdzenia, dodałem detekcję WebView oraz pasek diagnostyczny `T0 | T1 | Sparowane | Niesparowane`.
 4. **~1/3 wyników wykluczonych przez kryteria jakości zadania Flankera przy normalnym RT:** wskazywało to na błędne zrozumienie instrukcji (klikanie bocznych strzałek). W v2 wydłużyłem trening do 12 prób z bramką zrozumienia (progi 9/12 i 4/6 niezgodnych) oraz dodałem jawny licznik wykluczeń na grupę na Karcie 3.
-5. **Wydłużony odstęp T0→T1 i spóźniony wpis po zajęciach:** w v2 dodałem w Dashboardzie wyliczanie mediany `elapsed_min` (miękkie ostrzeżenie `> 30 min`), izolację sesji po `session_id`, idempotentny zapis po `(session_id, client_id)` w `Code.gs` oraz przycisk zamykania zapisu (*kill-switch* na `PropertiesService`).
+5. **Wydłużony odstęp T0→T1 i spóźniony wpis po zajęciach:** w v2 dodałem w panelu wyników wyliczanie mediany `elapsed_min` (miękkie ostrzeżenie `> 30 min`), izolację sesji po `session_id`, idempotentny zapis po `(session_id, client_id)` w `Code.gs`, przycisk zamykania zapisu (*kill-switch* na `PropertiesService`) oraz dyskretny modal **„Podsumowanie sesji”** (wyłącznie dane zagregowane z `SD`, licznikiem zmian grupy T0→T1 i maskowaniem przy `n < 3`).
 
 ---
 

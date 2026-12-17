@@ -538,6 +538,12 @@ body.is-live .fl-wrap { min-height: 100dvh; }
   cursor: pointer;
 }
 .btn-link-subtle:hover { color: var(--primary); }
+.btn-link-subtle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-decoration: none;
+  color: var(--muted);
+}
 .dash-controls {
   display: flex;
   flex-wrap: wrap;
