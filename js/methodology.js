@@ -9,7 +9,7 @@ export function renderMethodology({ app, config, onNavigate }) {
       <div class="method-header">
         <h1>Metodologia i wnioski z wdrożenia salowego</h1>
         <p class="sub">
-          Otwarte narzędzie dydaktyczno-eksperymentalne do przeprowadzania na żywo (na smartfonach uczestników) demonstracji dysocjacji między subiektywnym efektem oczekiwań (placebo) a obiektywną kontrolą uwagi w zadaniu Flankera.
+          Otwarte narzędzie dydaktyczne do przeprowadzania na żywo (na smartfonach uczestników) demonstracji wpływu manipulacji oczekiwaniami (efektu placebo kofeiny) na subiektywne poczucie pobudzenia w zestawieniu z behawioralnym wykonaniem zmodyfikowanego zadania Flankera.
         </p>
         <div class="method-actions">
           <a href="./docs/przewodnik-prowadzacego.pdf" target="_blank" rel="noopener" class="btn">Pobierz przewodnik dla prowadzącego (PDF, 2 str. A4)</a>
@@ -27,16 +27,16 @@ export function renderMethodology({ app, config, onNavigate }) {
         <ul>
           <li><strong>Zadanie Flankera:</strong> wzorowane na klasycznym paradygmacie <em>Eriksen, B. A., &amp; Eriksen, C. W. (1974). Effects of noise letters upon the identification of a target letter in a nonsearch task. Perception &amp; Psychophysics, 16(1), 143–149. DOI: 10.3758/BF03203267</em>. Uczestnik wskazuje kierunek środkowej strzałki w rzędzie 5 strzałek (próby zgodne i niezgodne), przy limicie 45 s i punktacji netto (+1 za poprawną odpowiedź, −1 za błąd lub brak reakcji &gt; 1500 ms).</li>
           <li><strong>Nota metodologiczna o skalach subiektywnych:</strong> 10-punktowe skale energii, skupienia, senności, samooceny sprawności i odczucia działania kawy to <strong>niewalidowane, jednoitemowe skale dydaktyczne <em>ad hoc</em></strong> — służą wyłącznie celom demonstracyjnym na zajęciach i nie stanowią zwalidowanych narzędzi psychometrycznych. Złożony wskaźnik pobudzenia wyliczany jest jako <code>(energia + skupienie + (11 − senność)) / 3</code>.</li>
-          <li><strong>Progresywny debriefing (Wariant B Dashboardu):</strong> prowadzący odsłania wykresy krok po kroku (1. zmiana pobudzenia → 2. odczucie działania kawy → 3. obiektywny Flanker vs. samoocena), utrzymując napięcie poznawcze przed ujawnieniem manipulacji placebo.</li>
+          <li><strong>Progresywny debriefing (Wariant B Dashboardu):</strong> prowadzący odsłania wykresy krok po kroku (1. zmiana pobudzenia → 2. odczucie działania kawy → 3. behawioralny wynik Flankera vs. samoocena), utrzymując napięcie poznawcze przed ujawnieniem manipulacji placebo.</li>
         </ul>
       </section>
 
       <section class="method-section">
         <h2>2. Etyka, prywatność i brak realnych danych w repozytorium</h2>
         <ul>
-          <li><strong>Brak publikacji realnych wyników z sali:</strong> w repozytorium ani na tej stronie nie ma surowych, pseudonimizowanych ani zagregowanych wyników psychologicznych z przeprowadzonej sesji dydaktycznej (N = 17). Przy tak małej próbie w znanej grupie studenckiej istnieje realne ryzyko reidentyfikacji, sesja miała charakter dydaktyczny z manipulacją placebo, a uczestnicy nie wyrażali zgody na upublicznienie danych.</li>
-          <li><strong>Anonimowy kod SGIC zamiast 4 cyfr telefonu:</strong> w v2 zastąpiono końcówkę numeru telefonu 5-znakowym kodem SGIC (2 pierwsze litery imienia matki lub dowolne 2 stałe litery + dzień urodzenia <code>01–31</code> <em>bez miesiąca</em> + ostatnia cyfra telefonu) z obowiązkowym polem „Powtórz kod” i automatyczną normalizacją polskich znaków (Ł→L).</li>
-          <li><strong>Reprodukowalne dane syntetyczne w R:</strong> dane wyświetlane w Dashboardzie Demo (<code>data/demo-data.json</code>) są w 100% syntetyczne i deterministycznie generowane przez skrypt <code>scripts/generate_demo_data.R</code> (<code>set.seed(20261209)</code>, N = 54 + przypadki brzegowe i 1 wpis z kolejnego dnia).</li>
+          <li><strong>Brak publikacji realnych wyników z sali:</strong> w repozytorium ani na tej stronie nie ma surowych, pseudonimizowanych ani zagregowanych wyników psychologicznych z przeprowadzonej sesji dydaktycznej (N = 17). Przy tak małej próbie w znanej grupie studenckiej istnieje realne ryzyko reidentyfikacji, w procedurze wykorzystano manipulację placebo, a uczestnicy nie byli pytani o zgodę na upublicznienie danych (sesja miała wyłącznie charakter dydaktyczny).</li>
+          <li><strong>Anonimowy kod SGIC zamiast 4 cyfr telefonu:</strong> w v2 zastąpiłem końcówkę numeru telefonu 5-znakowym kodem SGIC (2 pierwsze litery imienia matki lub dowolne 2 stałe litery + dzień urodzenia <code>01–31</code> <em>bez miesiąca</em> + ostatnia cyfra telefonu) z obowiązkowym polem „Powtórz kod” i automatyczną normalizacją polskich znaków (Ł→L).</li>
+          <li><strong>Dane demonstracyjne (tryb Demo):</strong> dane wyświetlane w Dashboardzie Demo (<code>data/demo-data.json</code>) są w pełni symulowane (nie pochodzą od realnych uczestników) — obejmują 48 obserwacji w 3 grupach, 6 przypadków brzegowych testujących kryteria jakości oraz 1 spóźniony wpis z kolejnego dnia.</li>
         </ul>
       </section>
 
@@ -50,7 +50,7 @@ export function renderMethodology({ app, config, onNavigate }) {
           </div>
           <div class="kpi-card">
             <div class="kpi-val">~1/3</div>
-            <div class="kpi-lbl">odrzuceń filtra Flankera przy normalnym RT (błąd instrukcji)</div>
+            <div class="kpi-lbl">wyników wykluczonych przez kryteria jakości zadania Flankera przy normalnym RT (błąd instrukcji)</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-val">WebView</div>
@@ -62,10 +62,10 @@ export function renderMethodology({ app, config, onNavigate }) {
           </div>
         </div>
         <ul>
-          <li><strong>Błąd zrozumienia instrukcji Flankera → bramka treningowa (<em>mastery gate</em>):</strong> w v1 ok. 1/3 uczestników uzyskała niską trafność przy normalnych czasach reakcji (klikając strzałki boczne zamiast środkowej). W v2 wydłużono trening z 8 do <strong>12 zbalansowanych prób</strong> (6 zgodnych + 6 niezgodnych) z progiem zaliczenia <strong>≥ 9/12 ogółem i ≥ 4/6 niezgodnych</strong> (maks. 3 podejścia; flaga <code>practice_passed</code> ma charakter informacyjny, a twardy filtr jakości opiera się na <code>trafność ≥ 60%</code>, <code>odpowiedzi bez timeoutów ≥ 15</code> i <code>mediana RT ≥ 180 ms</code>).</li>
-          <li><strong>Rozpad <code>localStorage</code> w WebView → SGIC + „Powtórz kod” + detekcja WebView:</strong> otwieranie QR T0 i T1 w różnych przeglądarkach wbudowanych niszczyło <code>client_id</code>. W v2 dodano ostrzeżenie przed WebView, kod SGIC z potwierdzeniem oraz pasek diagnostyczny <code>T0 | T1 | Sparowane | Niesparowane</code>.</li>
-          <li><strong>Wydłużony odstęp T0→T1 i spóźniony wpis po zajęciach → <code>elapsed_min</code>, <code>session_id</code> i kill-switch:</strong> Dashboard liczy medianę odstępu T0→T1 (miękkie ostrzeżenie &gt; 30 min), filtruje dane po dacie sesji <code>YYYY-MM-DD</code> i pozwala zamknąć zapis jednym przyciskiem (<code>PropertiesService</code> w <code>Code.gs</code>).</li>
-          <li><strong>Stabilność mobilna (iOS/Android):</strong> świadomie zrezygnowano z <code>fetch(..., { keepalive: true })</code> ze względu na problemy przekierowań 302 Google Apps Script na Safari, zastępując je spinnerem, komunikatem po 5 s, <code>beforeunload</code> czyszczonym w <code>finally</code> oraz pokazaniem własnego wyniku po zapisie.</li>
+          <li><strong>Błąd zrozumienia instrukcji Flankera → bramka treningowa (<em>mastery gate</em>):</strong> w v1 ok. 1/3 wyników została wykluczona przez kryteria jakości zadania Flankera przy normalnych czasach reakcji (klikanie strzałek bocznych zamiast środkowej). W v2 wydłużyłem trening z 8 do <strong>12 zbalansowanych prób</strong> (6 zgodnych + 6 niezgodnych) z progiem zaliczenia <strong>≥ 9/12 ogółem i ≥ 4/6 niezgodnych</strong> (maks. 3 podejścia; flaga <code>practice_passed</code> ma charakter informacyjny, a twarde kryteria jakości opierają się na <code>trafność ≥ 60%</code>, <code>odpowiedzi bez timeoutów ≥ 15</code> i <code>mediana RT ≥ 180 ms</code>).</li>
+          <li><strong>Rozpad <code>localStorage</code> w WebView → SGIC + „Powtórz kod” + detekcja WebView:</strong> otwieranie linków T0 i T1 w różnych przeglądarkach wbudowanych niszczyło <code>client_id</code>. W v2 wprowadziłem ostrzeżenie przed WebView, kod SGIC z potwierdzeniem oraz pasek diagnostyczny <code>T0 | T1 | Sparowane | Niesparowane</code>.</li>
+          <li><strong>Wydłużony odstęp T0→T1 i spóźniony wpis po zajęciach → <code>elapsed_min</code>, <code>session_id</code> i kill-switch:</strong> w v2 dodałem w Dashboardzie wyliczanie mediany odstępu T0→T1 (miękkie ostrzeżenie &gt; 30 min), filtrowanie po dacie sesji <code>YYYY-MM-DD</code> oraz zamykanie zapisu jednym przyciskiem (<code>PropertiesService</code> w <code>Code.gs</code>).</li>
+          <li><strong>Stabilność mobilna (iOS/Android):</strong> świadomie zrezygnowałem z <code>fetch(..., { keepalive: true })</code> ze względu na problemy przekierowań 302 Google Apps Script na Safari, zastępując je spinnerem, komunikatem po 5 s, <code>beforeunload</code> czyszczonym w <code>finally</code> oraz pokazaniem własnego wyniku po zapisie.</li>
         </ul>
       </section>
 
@@ -79,13 +79,16 @@ export function renderMethodology({ app, config, onNavigate }) {
       <section class="method-section">
         <h2>5. Autorstwo, licencje i deklaracja użycia AI (AI Assistance Disclosure)</h2>
         <ul>
-          <li><strong>Autor:</strong> ${config.author} (wyłączne ludzkie autorstwo — narzędzia AI nie są współautorami projektu).</li>
+          <li><strong>Autor:</strong> ${config.author}</li>
           <li><strong>Podwójna licencja:</strong> kod źródłowy udostępniany na licencji <strong>MIT</strong>; dokumentacja, opisy metodologiczne i materiały dydaktyczne (w tym przewodnik PDF) na licencji <strong>CC BY 4.0</strong>.</li>
-          <li><strong>AI Assistance Disclosure:</strong> podczas refaktoryzacji architektury v2, pisania modułów ES, generatora danych syntetycznych w R, testów jednostkowych i redakcji dokumentacji korzystano ze wsparcia asystenta AI. Wszystkie decyzje metodologiczne, projekt eksperymentu, przeprowadzenie wdrożenia salowego, weryfikacja testów oraz pełna odpowiedzialność za treść należą wyłącznie do autora.</li>
+          <li><strong>AI Assistance Disclosure:</strong> koncepcja dydaktyczna, założenia metodologiczne, przeprowadzenie zajęć, analiza problemów z terenu oraz weryfikacja końcowa należą do mnie. Kod implementacyjny (HTML/CSS/JS, Google Apps Script, skrypt R, testy) oraz pierwsza redakcja dokumentacji powstały w przeważającej mierze przy użyciu narzędzi AI (Google Antigravity / Gemini) pod moim nadzorem i według mojej specyfikacji. Zgodnie ze standardami Open Science pełną odpowiedzialność za projekt ponosi autor (narzędzia AI nie są traktowane jako współautorzy).</li>
         </ul>
       </section>
 
       <div class="method-footer">
+        <p style="margin-bottom:6px">
+          Korzystasz z narzędzia na zajęciach? Możesz podać na slajdzie: ${config.author} (2026), <a href="${config.repoUrl}" target="_blank" rel="noopener" style="color:inherit">github.com/michal-wijas/test-poznawczy</a> (metadane cytowania w pliku <a href="${config.repoUrl}/blob/main/CITATION.cff" target="_blank" rel="noopener" style="color:inherit">CITATION.cff</a>).
+        </p>
         ${config.author} · Licencja: MIT (kod) + CC BY 4.0 (dokumentacja) · Wersja v2 (Demo/Live)
       </div>
     </div>

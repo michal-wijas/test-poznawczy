@@ -88,7 +88,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
     <div class="dash-wrap">
       <div class="dash-head">
         <div class="dash-title">
-          <h1>Wyniki eksperymentu ${isDemo ? '(Demo — dane syntetyczne)' : 'na żywo'}</h1>
+          <h1>Wyniki eksperymentu ${isDemo ? '(Demo — dane symulowane)' : 'na żywo'}</h1>
           <div id="dash-updated" class="sub">Ładowanie danych...</div>
         </div>
         <div class="dash-controls">
@@ -134,7 +134,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
         <div class="dash-card span-2 is-masked" id="card-3" data-step="3">
           <div class="card-content">
             <div class="dash-card-head">
-              <h2>3. Obiektywny wynik zadania (Flanker) vs. subiektywna ocena sprawności</h2>
+              <h2>3. Behawioralny wynik zadania (Flanker) vs. subiektywna ocena sprawności</h2>
               <div class="card3-filter-inline">
                 <label><input id="chk-filter-flanker" type="checkbox" checked /> Filtr jakości Flankera</label>
                 <span id="card3-excl-badge" class="excl-badge hidden"></span>

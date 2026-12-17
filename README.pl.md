@@ -8,7 +8,7 @@
 [![Licencja dokumentacji: CC BY 4.0](https://img.shields.io/badge/Licencja_dokumentacji-CC_BY_4.0-lightgrey.svg)](./LICENSE)
 [![Architektura: Zero-Build ES Modules](https://img.shields.io/badge/Architektura-Zero--Build_ES_Modules-0f172a.svg)](#architektura)
 
-Otwarte, lekkie narzędzie webowe (bez bundlera i bez własnego serwera) do przeprowadzania na zajęciach akademickich demonstracji **dysocjacji między subiektywnym efektem oczekiwań (placebo) a obiektywną kontrolą uwagi selektywnej w zadaniu Flankera**. Uczestnicy wypełniają pomiary T0/T1 i zadanie reakcji na własnych smartfonach, a prowadzący prezentuje wyniki na rzutniku z progresywnym odsłanianiem wykresów (Wariant B: `1 → 2 → 3`).
+Otwarte narzędzie dydaktyczne (bez bundlera i bez własnego serwera) do przeprowadzania na żywo (na smartfonach uczestników) demonstracji wpływu manipulacji oczekiwaniami (efektu placebo kofeiny) na subiektywne poczucie pobudzenia w zestawieniu z behawioralnym wykonaniem zmodyfikowanego zadania Flankera. Uczestnicy wypełniają pomiary T0/T1 i zadanie na własnych smartfonach, a prowadzący prezentuje wyniki na rzutniku z progresywnym odsłanianiem wykresów (Wariant B: `1 → 2 → 3`).
 
 ---
 
@@ -29,7 +29,7 @@ Całym zachowaniem aplikacji steruje jeden plik konfiguracyjny — [`config.js`]
 
 | Element | `mode: 'demo'` (domyślny — portfolio) | `mode: 'live'` (ścisły tryb ślepy na salę) |
 |---|---|---|
-| Źródło danych | Statyczny fixture R (`data/demo-data.json`) + zapis lokalny w `localStorage` | Google Apps Script (`apps-script/Code.gs`) + Arkusz Google |
+| Źródło danych | W pełni symulowany zbiór lokalny (`data/demo-data.json`) + zapis w `localStorage` | Google Apps Script (`apps-script/Code.gs`) + Arkusz Google |
 | Ekran główny (`/`) | **Ekran rozwidlenia (Wariant 6B):** Ścieżka uczestnika vs. Tryb badacza | Neutralne menu studenta (`liveMenuStages: ['t0', 't1']`), brak spoilerów |
 | Zakładka Metodologia i baner Demo | Widoczne (`?etap=metodologia`) + przycisk PDF | **Zablokowane i nieobecne w DOM** |
 | Słowo „placebo” i ekran debriefingu | Wyłącznie w trybie badacza lub **po** zapisaniu T1 w ścieżce uczestnika | **Całkowicie nieobecne** w widoku studenta i w `<title>` |
@@ -50,15 +50,15 @@ Jeśli ustawisz `mode: 'live'` przy pustym `apiUrl`, aplikacja wyświetli komuni
 
 ---
 
-## 3. Etyka, prywatność i reprodukowalne dane syntetyczne (R)
+## 3. Etyka, prywatność i symulowane dane demonstracyjne
 
-- **Brak realnych danych uczestników:** w repozytorium i historii git nie ma żadnych realnych danych (ani surowych, ani pseudonimizowanych, ani średnich psychologicznych grup) z przeprowadzonych zajęć (`N = 17`). Przy małej grupie studenckiej istnieje ryzyko reidentyfikacji, sesja miała charakter dydaktyczny z manipulacją placebo, a uczestnicy nie wyrażali zgody na publikację danych.
-- **Deterministyczny skrypt R (`scripts/generate_demo_data.R`):** używa wyłącznie base R + `jsonlite` (`set.seed(20261209)`) do wygenerowania [`data/demo-data.json`](./data/demo-data.json):
-  - 48 poprawnych obserwacji w 3 grupach z wyraźną dysocjacją placebo, prawostronnie skośnymi medianami RT (`380–520 ms`) i efektem Flankera (`~30–60 ms`),
-  - 6 celowych przypadków brzegowych testujących wszystkie gałęzie filtra jakości Flankera (błąd instrukcji `48%` w 2-AFC, pułapka timeoutów `answered = 12 < 15` przy `total = 16` i `acc = 63%`, spam `RT = 145 ms`, pusty przebieg `0` odp., skrajny outlier `10% / −40` oraz rekord progowy `60% / 15 odp. / 180 ms`, który przechodzi),
+- **Brak realnych danych uczestników:** w repozytorium i historii git nie ma żadnych realnych danych (ani surowych, ani pseudonimizowanych, ani średnich psychologicznych grup) z przeprowadzonych zajęć (`N = 17`). Przy małej grupie studenckiej istnieje ryzyko reidentyfikacji, w procedurze wykorzystano manipulację placebo, a uczestnicy nie byli pytani o zgodę na upublicznienie danych (sesja miała wyłącznie charakter dydaktyczny).
+- **W pełni symulowane dane demonstracyjne:** dane wyświetlane w trybie Demo ([`data/demo-data.json`](./data/demo-data.json)) **są w pełni symulowane (nie pochodzą od realnych uczestników)** i zawierają:
+  - 48 poprawnych obserwacji w 3 grupach ilustrujących efekt oczekiwań (wyższe subiektywne pobudzenie i samoocena w grupie Kawa przy zbliżonym behawioralnym wykonaniu zadania Flankera), prawostronnie skośne mediany RT (`380–520 ms`) i efekt Flankera (`~30–60 ms`),
+  - 6 celowych przypadków brzegowych testujących wszystkie gałęzie kryteriów jakości zadania Flankera (błąd instrukcji `48%` w 2-AFC, pułapka timeoutów `answered = 12 < 15` przy `total = 16` i `acc = 63%`, spam `RT = 145 ms`, pusty przebieg `0` odp., skrajny wynik `10% / −40` oraz rekord progowy `60% / 15 odp. / 180 ms`, który przechodzi),
   - 2 rekordy niesparowane oraz 1 spóźniony wpis z kolejnego dnia (`2026-12-10`) do demonstracji filtra sesji (`session_id`).
 
-Odtworzenie danych lokalnie:
+Odtworzenie symulowanego pliku lokalnie skryptem R (`scripts/generate_demo_data.R`, base R + `jsonlite`, ustalone ziarno `20261209`):
 ```bash
 Rscript scripts/generate_demo_data.R
 ```
@@ -69,11 +69,11 @@ Rscript scripts/generate_demo_data.R
 
 Poniższe wnioski opierają się wyłącznie na metrykach techniczno-operacyjnych i jakościowych z sesji `N = 17` (bez ujawniania realnych wyników psychologicznych grup):
 
-1. **100% skuteczności zapisu (~100 s na uczelnianym Wi-Fi, 0 duplikatów):** poprzedzone testem obciążeniowym 20 równoległych żądań (`20/20`, `2,7–21,2 s`) po dodaniu losowego jittera w `postWithRetry` i naprawie kaskadowych timerów Flankera (`respTimer`, `trialSeq`, `e.repeat`).
-2. **Ochrona przed nawykową blokadą ekranu na telefonach:** świadomie zrezygnowano z `keepalive: true` (niestabilność na przekierowaniach `302` Apps Script w Safari/WebKit) na rzecz spinnera CSS, komunikatu po 5 s, `beforeunload` czyszczonego w `finally` oraz wyświetlenia własnego wyniku Flankera dopiero po zapisie.
-3. **Rozpad `localStorage` w WebView (Messenger/Teams):** u większości uczestników otwarcie linków QR w wbudowanych przeglądarkach zrywało `client_id`. W v2 wdrożono kod SGIC z polem potwierdzenia, detekcję WebView oraz pasek diagnostyczny `T0 | T1 | Sparowane | Niesparowane`.
-4. **~1/3 odrzuceń filtra Flankera przy normalnym RT:** wskazywało na błędne zrozumienie instrukcji (klikanie bocznych strzałek). W v2 dodano bramkę treningową (12 prób, progi 9/12 i 4/6 niezgodnych) oraz jawny licznik wykluczeń na grupę na Karcie 3.
-5. **Wydłużony odstęp T0→T1 i spóźniony wpis po zajęciach:** w v2 Dashboard wylicza medianę `elapsed_min` (miękkie ostrzeżenie `> 30 min`), izoluje sesje po `session_id`, a referencyjne `Code.gs` zawiera idempotentny zapis po `(session_id, client_id)` i przycisk zamykania zapisu (*kill-switch* na `PropertiesService`).
+1. **100% skuteczności zapisu (~100 s na uczelnianym Wi-Fi, 0 duplikatów):** przed zajęciami przeprowadziłem test obciążeniowy 20 równoległych żądań (`20/20`, `2,7–21,2 s`), dodałem losowy jitter w `postWithRetry` i naprawiłem kaskadowe timery Flankera (`respTimer`, `trialSeq`, `e.repeat`).
+2. **Ochrona przed nawykową blokadą ekranu na telefonach:** świadomie zrezygnowałem z `keepalive: true` (niestabilność na przekierowaniach `302` Apps Script w Safari/WebKit) na rzecz spinnera CSS, komunikatu po 5 s, `beforeunload` czyszczonego w `finally` oraz wyświetlenia własnego wyniku Flankera dopiero po zapisie.
+3. **Rozpad `localStorage` w WebView (Messenger/Teams):** u większości uczestników otwarcie linków w wbudowanych przeglądarkach zrywało `client_id`. W v2 zastąpiłem końcówkę numeru telefonu kodem SGIC z polem potwierdzenia, dodałem detekcję WebView oraz pasek diagnostyczny `T0 | T1 | Sparowane | Niesparowane`.
+4. **~1/3 wyników wykluczonych przez kryteria jakości zadania Flankera przy normalnym RT:** wskazywało to na błędne zrozumienie instrukcji (klikanie bocznych strzałek). W v2 wydłużyłem trening do 12 prób z bramką zrozumienia (progi 9/12 i 4/6 niezgodnych) oraz dodałem jawny licznik wykluczeń na grupę na Karcie 3.
+5. **Wydłużony odstęp T0→T1 i spóźniony wpis po zajęciach:** w v2 dodałem w Dashboardzie wyliczanie mediany `elapsed_min` (miękkie ostrzeżenie `> 30 min`), izolację sesji po `session_id`, idempotentny zapis po `(session_id, client_id)` w `Code.gs` oraz przycisk zamykania zapisu (*kill-switch* na `PropertiesService`).
 
 ---
 
@@ -96,9 +96,11 @@ Pełna instrukcja wdrożenia na własnym Arkuszu Google (wraz z przejściem ekra
 
 ## 6. Autorstwo, licencje i deklaracja wsparcia AI (AI Assistance Disclosure)
 
-- **Autor:** **Michał Wijas** (wyłącznie ludzkie autorstwo; narzędzia AI nie są współautorami projektu).
+- **Autor:** **Michał Wijas**
 - **Podwójna licencja** (szczegóły w [`LICENSE`](./LICENSE)):
   - Kod źródłowy: **MIT**
-  - Dokumentacja, opisy metodologiczne, przewodnik PDF i syntetyczny zbiór demo: **CC BY 4.0**
+  - Dokumentacja, opisy metodologiczne, przewodnik PDF i symulowany zbiór demo: **CC BY 4.0**
   - Zależność zewnętrzna: **Chart.js 4.4.3** (licencja MIT, weryfikowana przez hash SRI SHA-384).
-- **AI Assistance Disclosure:** podczas refaktoryzacji v2, pisania modułów ES, skryptu `apps-script/Code.gs`, generatora danych w R, testów jednostkowych i redakcji dokumentacji korzystano ze wsparcia asystenta AI (Google Antigravity / Gemini). Wszystkie decyzje metodologiczne, projekt badania, przeprowadzenie sesji salowej, audyt bezpieczeństwa oraz końcowa weryfikacja należą wyłącznie do autora, który ponosi pełną odpowiedzialność za całość projektu.
+- **AI Assistance Disclosure:** koncepcja dydaktyczna, założenia metodologiczne, przeprowadzenie zajęć, analiza problemów z terenu oraz weryfikacja końcowa należą do mnie. Kod implementacyjny (HTML/CSS/JS, Google Apps Script, skrypt R, testy) oraz pierwsza redakcja dokumentacji powstały w przeważającej mierze przy użyciu narzędzi AI (Google Antigravity / Gemini) pod moim nadzorem i według mojej specyfikacji. Zgodnie ze standardami Open Science pełną odpowiedzialność za projekt ponosi autor (narzędzia AI nie są traktowane jako współautorzy).
+
+Korzystasz z narzędzia na zajęciach? Możesz podać na slajdzie: Michał Wijas (2026), github.com/michal-wijas/test-poznawczy (metadane cytowania w pliku [`CITATION.cff`](./CITATION.cff)).

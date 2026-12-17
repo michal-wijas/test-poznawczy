@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+type: software
+title: "Caffeine Expectancy & Modified Flanker Classroom Tool"
+message: "If you use this teaching tool in your classes or workshops, please cite it using the metadata below."
+abstract: "An open-source, zero-build teaching tool for running live, smartphone-based classroom demonstrations comparing the impact of expectancy manipulation (caffeine placebo effect) on subjective arousal against behavioral performance in a modified Flanker task."
+authors:
+  - family-names: "Wijas"
+    given-names: "Michał"
+version: "2.0.0"
+date-released: "2026-12-16"
+repository-code: "https://github.com/michal-wijas/test-poznawczy"
+url: "https://michal-wijas.github.io/test-poznawczy/"
+license:
+  - MIT
+  - CC-BY-4.0
+keywords:
+  - cognitive-psychology
+  - experimental-psychology
+  - flanker-task
+  - placebo-effect
+  - open-science
+  - psychology-teaching

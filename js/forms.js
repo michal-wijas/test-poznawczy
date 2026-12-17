@@ -511,7 +511,7 @@ export function renderT1({ app, config, storage, sessionId, allowSkipPractice = 
               ${isDemo ? `
                 <div class="debrief-box">
                   <h2>Ujawnienie procedury (Debriefing — tryb Demo)</h2>
-                  <p style="margin-bottom:8px">W tym eksperymencie dydaktycznym kawa podawana grupie „Kawa” jest w rzeczywistości <strong>kawą bezkofeinową (placebo)</strong>. Badanie demonstruje dysocjację między <strong>subiektywnym efektem oczekiwań</strong> (wyższe odczuwane pobudzenie i samoocena sprawności) a <strong>obiektywnym wykonaniem zadania kontroli uwagi (Flanker)</strong>.</p>
+                  <p style="margin-bottom:8px">W tym eksperymencie dydaktycznym kawa podawana grupie „Kawa” jest w rzeczywistości <strong>kawą bezkofeinową (placebo)</strong>. Demonstracja zestawia wpływ <strong>manipulacji oczekiwaniami</strong> (subiektywne poczucie pobudzenia i samoocena sprawności) z <strong>behawioralnym wykonaniem zmodyfikowanego zadania Flankera</strong>.</p>
                   <p style="margin-bottom:0">Twój wynik został dopisany lokalnie do głównej sesji Demo (${sessionId}) — możesz go teraz zobaczyć na wykresach grupowych.</p>
                 </div>
                 <div class="opt-grid" style="gap:8px">

@@ -31,7 +31,7 @@ function renderDemoBar(currentEtap) {
     <div class="demo-bar">
       <div class="demo-bar-left">
         <span class="demo-badge">Demo</span>
-        <span>Dane syntetyczne + lokalny zapis w przeglądarce</span>
+        <span>Dane symulowane + lokalny zapis w przeglądarce</span>
       </div>
       <nav class="demo-bar-nav" aria-label="Nawigacja demo">
         <a href="./" class="demo-link ${!currentEtap ? 'active' : ''}">Start</a>
@@ -117,7 +117,7 @@ function renderDemoForkLanding() {
           <div>
             <span class="fork-tag research">Ścieżka 2 · Dla badaczy i prowadzących</span>
             <h2>Tryb badacza / Podgląd wyników</h2>
-            <p class="sub">Natychmiastowy dostęp do wyników syntetycznych (N = 54, skrypt R), narzędzi jakości danych i dokumentacji wdrożeniowej.</p>
+            <p class="sub">Natychmiastowy dostęp do w pełni symulowanych wyników (nie pochodzą od realnych uczestników), narzędzi jakości danych i dokumentacji wdrożeniowej.</p>
             <ul class="fork-list">
               <li>Odblokowany <strong>Dashboard Wariantu B</strong> (odsłanianie 1 → 2 → 3)</li>
               <li>Przełącznik <strong>filtra jakości Flankera</strong> (6 przypadków brzegowych), spójna próba i filtr sesji</li>
@@ -134,7 +134,7 @@ function renderDemoForkLanding() {
       </div>
 
       <p class="small-note" style="text-align:center;margin-top:16px">
-        Autor: ${CONFIG.author} · Licencja: MIT (kod) + CC BY 4.0 (dokumentacja) · Tryb Demo używa wyłącznie danych syntetycznych (<code>scripts/generate_demo_data.R</code>).
+        Autor: ${CONFIG.author} · Licencja: MIT (kod) + CC BY 4.0 (dokumentacja) · Tryb Demo używa wyłącznie w pełni symulowanych danych (nie pochodzą od realnych uczestników).
       </p>
     </div>
   `;

@@ -3,7 +3,7 @@ DUAL LICENSE NOTICE
 
 This repository is dual-licensed:
 1. Source code (`*.html`, `*.css`, `*.js`, `*.mjs`, `*.gs`, `*.R`) is licensed under the MIT License (Section A).
-2. Documentation, methodological descriptions, teaching materials, and synthetic demo datasets (`README*.md`, `docs/*`, `data/demo-data.json`) are licensed under Creative Commons Attribution 4.0 International (CC BY 4.0) (Section B).
+2. Documentation, methodological descriptions, teaching materials, and simulated demo datasets (`README*.md`, `docs/*`, `data/demo-data.json`) are licensed under Creative Commons Attribution 4.0 International (CC BY 4.0) (Section B).
 
 -------------------------------------------------------------------------------
 SECTION A — MIT License (Source Code)

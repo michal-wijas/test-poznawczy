@@ -8,7 +8,7 @@
 // ============================================================================
 
 export const CONFIG = {
-  // 'demo' = lokalne dane syntetyczne + ekran rozwidlenia + zakładka Metodologia (domyślny)
+  // 'demo' = w pełni symulowane dane lokalne + ekran rozwidlenia + zakładka Metodologia (domyślny)
   // 'live' = ścisły tryb ślepy dla sali badawczej (wymaga ustawienia apiUrl)
   mode: 'demo',
 
