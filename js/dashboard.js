@@ -205,6 +205,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
   let selectedSession = null;
   let acceptingResponses = true;
   let summaryOpen = false;
+  let pointerDownInsideDialog = false;
 
   const card2 = document.getElementById('card-2');
   const card3 = document.getElementById('card-3');
@@ -213,6 +214,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
   const selSession = document.getElementById('sel-session');
   const btnSummary = document.getElementById('btn-summary');
   const summaryModal = document.getElementById('summary-modal');
+  const summaryDialog = summaryModal.querySelector('.modal-dialog');
   const summaryTextarea = document.getElementById('summary-textarea');
   const btnSummaryClose = document.getElementById('btn-summary-close');
   const btnSummaryDone = document.getElementById('btn-summary-done');
@@ -230,6 +232,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
     summaryTextarea.value = reportText;
     btnCopySummary.textContent = 'Kopiuj do schowka';
     summaryCopyStatus.textContent = '';
+    pointerDownInsideDialog = false;
     summaryOpen = true;
     summaryModal.classList.remove('hidden');
     btnCopySummary.focus();
@@ -237,6 +240,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
 
   function closeSummaryModal() {
     if (!summaryOpen) return;
+    pointerDownInsideDialog = false;
     summaryOpen = false;
     summaryModal.classList.add('hidden');
     if (document.activeElement && typeof document.activeElement.blur === 'function') {
@@ -251,8 +255,17 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
 
   btnSummaryClose.addEventListener('click', closeSummaryModal);
   btnSummaryDone.addEventListener('click', closeSummaryModal);
+  if (summaryDialog) {
+    summaryDialog.addEventListener('click', (e) => e.stopPropagation());
+  }
+  summaryModal.addEventListener('pointerdown', (e) => {
+    pointerDownInsideDialog = Boolean(summaryDialog && summaryDialog.contains(e.target));
+  });
   summaryModal.addEventListener('click', (e) => {
-    if (e.target === summaryModal) closeSummaryModal();
+    if (!pointerDownInsideDialog && e.target === summaryModal) {
+      closeSummaryModal();
+    }
+    pointerDownInsideDialog = false;
   });
 
   btnCopySummary.addEventListener('click', async () => {

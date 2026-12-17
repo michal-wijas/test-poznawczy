@@ -232,7 +232,7 @@ export function createStorage(config) {
     requiresAuth: () => false,
     async submitT0(record) {
       if (!isDemoAccepting()) {
-        throw new Error('Zapis w trybie Demo został tymczasowo zamknięty (kill-switch na Dashboardzie).');
+        throw new Error('Zapis w trybie Demo został tymczasowo zamknięty (przełącznik zapisu w panelu wyników).');
       }
       await new Promise((r) => setTimeout(r, 320));
       const overlay = readDemoOverlay();
@@ -247,7 +247,7 @@ export function createStorage(config) {
     },
     async submitT1(record) {
       if (!isDemoAccepting()) {
-        throw new Error('Zapis w trybie Demo został tymczasowo zamknięty (kill-switch na Dashboardzie).');
+        throw new Error('Zapis w trybie Demo został tymczasowo zamknięty (przełącznik zapisu w panelu wyników).');
       }
       await new Promise((r) => setTimeout(r, 380));
       const overlay = readDemoOverlay();

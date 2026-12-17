@@ -31,11 +31,11 @@ function renderDemoBar(currentEtap) {
     <div class="demo-bar">
       <div class="demo-bar-left">
         <span class="demo-badge">Demo</span>
-        <span>Dane symulowane + lokalny zapis w przeglądarce</span>
+        <span>Pasek Demo (niewidoczny na sali) · dane symulowane</span>
       </div>
       <nav class="demo-bar-nav" aria-label="Nawigacja demo">
         <a href="./" class="demo-link ${!currentEtap ? 'active' : ''}">Start</a>
-        <a href="?etap=wyniki" class="demo-link ${currentEtap === 'wyniki' ? 'active' : ''}">Dashboard</a>
+        <a href="?etap=wyniki" class="demo-link ${currentEtap === 'wyniki' ? 'active' : ''}">Panel wyników</a>
         <a href="?etap=metodologia" class="demo-link ${currentEtap === 'metodologia' ? 'active' : ''}">Metodologia i PDF</a>
         <button id="btn-reset-demo" type="button" class="demo-link reset">Resetuj dane demo</button>
       </nav>
@@ -90,7 +90,7 @@ function renderDemoForkLanding() {
       <div class="fork-hero">
         <h1>Stymulanty a funkcje poznawcze</h1>
         <p class="sub">
-          Interaktywne narzędzie dydaktyczno-eksperymentalne (zadanie Flankera + pomiar T0/T1 + Dashboard na żywo).<br>
+          Interaktywne narzędzie dydaktyczno-eksperymentalne (zadanie Flankera + pomiar T0/T1 + panel wyników na żywo).<br>
           Wybierz ścieżkę, w której chcesz przetestować aplikację:
         </p>
       </div>
@@ -100,12 +100,12 @@ function renderDemoForkLanding() {
           <div>
             <span class="fork-tag">Ścieżka 1 · Pełne doświadczenie</span>
             <h2>Przejdź jak uczestnik (bez spoilera)</h2>
-            <p class="sub">Przejdź całą procedurę dokładnie tak, jak widzi ją student na sali — bez zdradzania celu badania przed końcem.</p>
+            <p class="sub">Biała karta pokazuje dokładnie widok studenta na sali (bez spoilera); zewnętrzny panel Demo pod spodem pozwala przyspieszyć 15-minutową przerwę i na końcu odkryć ujawnienie procedury.</p>
             <ul class="fork-list">
               <li>Pomiar bazowy T0 z anonimowym kodem <strong>SGIC</strong> i potwierdzeniem</li>
               <li>Przycisk <strong>„Symuluj upływ 15 min”</strong> (realistyczny odstęp T0→T1)</li>
               <li>Zadanie <strong>Flankera</strong> (12 prób treningowych z bramką + szybki test 15 s lub 45 s)</li>
-              <li>Skale końcowe T1, <strong>debriefing</strong> i Twój własny wynik na Dashboardzie</li>
+              <li>Skale końcowe T1, <strong>debriefing</strong> i Twój własny wynik w panelu wyników</li>
             </ul>
           </div>
           <div class="fork-actions">
@@ -119,14 +119,14 @@ function renderDemoForkLanding() {
             <h2>Tryb badacza / Podgląd wyników</h2>
             <p class="sub">Natychmiastowy dostęp do w pełni symulowanych wyników (nie pochodzą od realnych uczestników), narzędzi jakości danych i dokumentacji wdrożeniowej.</p>
             <ul class="fork-list">
-              <li>Odblokowany <strong>Dashboard Wariantu B</strong> (odsłanianie 1 → 2 → 3)</li>
+              <li>Odblokowany <strong>panel wyników</strong> (stopniowe odsłanianie wykresów 1 → 2 → 3)</li>
               <li>Przełącznik <strong>filtra jakości Flankera</strong> (6 przypadków brzegowych), spójna próba i filtr sesji</li>
               <li>Szybki podgląd Flankera z możliwością pominięcia treningu</li>
               <li>Zakładka <strong>Metodologia i Field Post-Mortem</strong> + przewodnik PDF (2 str. A4)</li>
             </ul>
           </div>
           <div class="fork-actions">
-            <a href="?etap=wyniki" class="btn secondary">Otwórz Dashboard wyników (Wariant B)</a>
+            <a href="?etap=wyniki" class="btn secondary">Otwórz panel wyników</a>
             <a href="?etap=t1&podglad=badacz" class="opt-btn">Szybki podgląd zadania Flankera</a>
             <a href="?etap=metodologia" class="opt-btn">Metodologia, wnioski z wdrożenia i PDF</a>
           </div>
