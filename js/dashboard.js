@@ -3,8 +3,10 @@
 // Z bramką hasła w trybie Live, paskiem diagnostycznym parowania, medianą elapsed_min,
 // filtrem jakości Flankera z licznikiem wykluczeń na grupę, spójną próbą, sesjami i kill-switchem
 // ============================================================================
-import { fmt, mean, pairAndAggregate } from './stats.js';
+import { fmt, mean, pairAndAggregate, buildAnonymousSessionSummary } from './stats.js';
 import { getAdminKey, setAdminKey, clearAdminKey } from './storage.js';
+
+const FEEDBACK_FORM_URL = 'https://forms.gle/u5rdB97vwg2FbgnL8';
 
 export function initDashboard({ app, config, storage }) {
   if (!storage.requiresAuth()) {
@@ -89,7 +91,11 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
       <div class="dash-head">
         <div class="dash-title">
           <h1>Wyniki eksperymentu ${isDemo ? '(Demo — dane symulowane)' : 'na żywo'}</h1>
-          <div id="dash-updated" class="sub">Ładowanie danych...</div>
+          <div class="dash-meta-line">
+            <span id="dash-updated" class="sub">Ładowanie danych...</span>
+            <span class="dash-meta-sep" aria-hidden="true">·</span>
+            <button id="btn-summary" type="button" class="btn-link-subtle">Podsumowanie sesji</button>
+          </div>
         </div>
         <div class="dash-controls">
           <label>Sesja:
@@ -161,6 +167,35 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
       </div>
       <div id="flanker-filter-note" class="filter-note hidden"></div>
     </div>
+
+    <div id="summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-modal-title">
+      <div class="modal-dialog">
+        <div class="modal-head">
+          <h2 id="summary-modal-title">Anonimowe podsumowanie sesji</h2>
+          <button id="btn-summary-close" type="button" class="modal-close" aria-label="Zamknij okno">✕</button>
+        </div>
+        <div class="alert ok summary-trust">
+          Tylko dane zagregowane — zero kodów SGIC i zero wyników jednostkowych (grupy z n &lt; 3 są maskowane).
+        </div>
+        <textarea id="summary-textarea" class="summary-textarea" readonly rows="14" aria-label="Tekst anonimowego podsumowania sesji"></textarea>
+        <div class="modal-actions">
+          <button id="btn-copy-summary" type="button" class="btn">Kopiuj do schowka</button>
+          <button id="btn-summary-done" type="button" class="btn outline">Zamknij</button>
+        </div>
+        <div id="summary-copy-status" class="copy-status" role="status" aria-live="polite"></div>
+        ${isDemo ? `
+          <div class="alert info summary-footer-note">
+            <strong>Tryb Demo:</strong> to podgląd raportu na danych symulowanych (nie pochodzą od realnych uczestników). W trybie Live na własnych zajęciach w tym miejscu pojawia się opcjonalny link do anonimowego formularza po sesji.
+          </div>
+        ` : `
+          <p class="summary-feedback-note">
+            Po zajęciach (opcjonalnie): możesz wkleić skopiowane podsumowanie i dopisać 1–2 zdania w
+            <a href="${FEEDBACK_FORM_URL}" target="_blank" rel="noopener noreferrer">krótkim, anonimowym formularzu po sesji (~20 s, bez logowania) →</a>.
+            Równie cenne jak udane zajęcia są sesje, w których efekt wyszedł płaski albo pojawiły się zgrzyty.
+          </p>
+        `}
+      </div>
+    </div>
   `;
 
   const charts = {};
@@ -169,12 +204,84 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
   let revealStep = 1;
   let selectedSession = null;
   let acceptingResponses = true;
+  let summaryOpen = false;
 
   const card2 = document.getElementById('card-2');
   const card3 = document.getElementById('card-3');
   const btnStep = document.getElementById('btn-step');
   const btnKill = document.getElementById('btn-killswitch');
   const selSession = document.getElementById('sel-session');
+  const btnSummary = document.getElementById('btn-summary');
+  const summaryModal = document.getElementById('summary-modal');
+  const summaryTextarea = document.getElementById('summary-textarea');
+  const btnSummaryClose = document.getElementById('btn-summary-close');
+  const btnSummaryDone = document.getElementById('btn-summary-done');
+  const btnCopySummary = document.getElementById('btn-copy-summary');
+  const summaryCopyStatus = document.getElementById('summary-copy-status');
+
+  function openSummaryModal() {
+    const reportText = buildAnonymousSessionSummary({
+      t0Rows: lastData ? lastData.t0 : [],
+      t1Rows: lastData ? lastData.t1 : [],
+      sessionId: selectedSession || 'ALL',
+      isDemo,
+      config
+    });
+    summaryTextarea.value = reportText;
+    btnCopySummary.textContent = 'Kopiuj do schowka';
+    summaryCopyStatus.textContent = '';
+    summaryOpen = true;
+    summaryModal.classList.remove('hidden');
+    btnCopySummary.focus();
+  }
+
+  function closeSummaryModal() {
+    if (!summaryOpen) return;
+    summaryOpen = false;
+    summaryModal.classList.add('hidden');
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+  }
+
+  btnSummary.addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    openSummaryModal();
+  });
+
+  btnSummaryClose.addEventListener('click', closeSummaryModal);
+  btnSummaryDone.addEventListener('click', closeSummaryModal);
+  summaryModal.addEventListener('click', (e) => {
+    if (e.target === summaryModal) closeSummaryModal();
+  });
+
+  btnCopySummary.addEventListener('click', async () => {
+    const text = summaryTextarea.value;
+    let copied = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch (_) {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      summaryTextarea.focus();
+      summaryTextarea.select();
+      try {
+        copied = document.execCommand('copy');
+      } catch (_) {
+        copied = false;
+      }
+    }
+    if (copied) {
+      btnCopySummary.textContent = 'Skopiowano ✓';
+      summaryCopyStatus.textContent = 'Podsumowanie skopiowane do schowka.';
+    } else {
+      summaryCopyStatus.textContent = 'Zaznacz tekst w polu powyżej i skopiuj ręcznie (Ctrl+C).';
+    }
+  });
 
   function updateKillSwitchUI() {
     if (acceptingResponses) {
@@ -215,6 +322,13 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
   });
 
   function onDashKey(e) {
+    if (summaryOpen) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeSummaryModal();
+      }
+      return;
+    }
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 

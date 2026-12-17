@@ -14,6 +14,14 @@ export function mean(arr) {
   return valid.reduce((a, b) => a + b, 0) / valid.length;
 }
 
+export function sd(arr) {
+  const valid = arr.filter((x) => Number.isFinite(x));
+  if (valid.length < 2) return NaN;
+  const m = mean(valid);
+  const sumSq = valid.reduce((acc, x) => acc + (x - m) ** 2, 0);
+  return Math.sqrt(sumSq / (valid.length - 1));
+}
+
 export function median(arr) {
   const valid = arr.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
   if (!valid.length) return NaN;
@@ -228,36 +236,53 @@ export function pairAndAggregate(t0RowsRaw = [], t1RowsRaw = [], opts = {}) {
 
   const matchedT0Indices = new Set();
   let pairedCount = 0;
+  let pairedByClientIdCount = 0;
+  let pairedByCodeCount = 0;
+  let groupChangedCount = 0;
 
   const mergedAll = t1Rows.map((r) => {
     const cid = String(r.client_id || '').trim();
     const code = preserveCodeString(r.code);
-    const matchEntry = (cid && t0ByCid.get(cid)) || (code && t0ByCode.get(code)) || null;
+    const byCid = cid ? t0ByCid.get(cid) || null : null;
+    const byCode = !byCid && code ? t0ByCode.get(code) || null : null;
+    const matchEntry = byCid || byCode || null;
     const match = matchEntry ? matchEntry.row : null;
+    const pairMethod = byCid ? 'client_id' : (byCode ? 'code' : 'none');
     if (matchEntry) {
       matchedT0Indices.add(matchEntry.idx);
       pairedCount++;
+      if (byCid) pairedByClientIdCount++;
+      else pairedByCodeCount++;
     }
+
+    const t0Group = match ? String(match.group || '').trim() : '';
+    const t1Group = String(r.group || '').trim();
+    const groupChanged = Boolean(match && t0Group && t1Group && t0Group !== t1Group);
+    if (groupChanged) groupChangedCount++;
 
     const a1 = computeArousal(r, 't1');
     const a0 = match ? computeArousal(match, 't0') : NaN;
     const delta = Number.isFinite(a1) && Number.isFinite(a0) ? a1 - a0 : NaN;
     const elapsedMin = match ? computeElapsedMin(match, r) : NaN;
     const answered = getFlankerAnswered(r);
-    const flankerValid = isValidFlankerRow(r, quality);
+    const rejectionReasons = getFlankerRejectionReasons(r, quality);
+    const flankerValid = rejectionReasons.length === 0;
 
     return {
       session_id: String(r.session_id || (match && match.session_id) || '').trim(),
       client_id: cid,
       code,
       group: String(r.group || (match && match.group) || '').trim(),
+      t0_group: t0Group,
+      group_changed: groupChanged,
       paired: Boolean(match),
+      pair_method: pairMethod,
       arousal_t0: a0,
       arousal_t1: a1,
       delta,
       elapsed_min: elapsedMin,
       practice_attempts: toNum(r.practice_attempts),
-      practice_passed: r.practice_passed !== false && String(r.practice_passed) !== 'false',
+      practice_passed: r.practice_passed !== false && String(r.practice_passed).trim().toLowerCase() !== 'false',
       flanker_net: toNum(r.flanker_net),
       flanker_correct: toNum(r.flanker_correct),
       flanker_wrong: toNum(r.flanker_wrong),
@@ -268,6 +293,7 @@ export function pairAndAggregate(t0RowsRaw = [], t1RowsRaw = [], opts = {}) {
       flanker_acc_pct: toNum(r.flanker_acc_pct),
       flanker_med_rt_ms: toNum(r.flanker_med_rt_ms),
       flanker_effect_ms: toNum(r.flanker_effect_ms),
+      flanker_rejection_reasons: rejectionReasons,
       flanker_valid: flankerValid,
       perf_subj: toNum(r.perf_subj),
       coffee_effect: toNum(r.coffee_effect),
@@ -307,6 +333,9 @@ export function pairAndAggregate(t0RowsRaw = [], t1RowsRaw = [], opts = {}) {
     t0Count: t0Rows.length,
     t1Count: t1Rows.length,
     pairedCount,
+    pairedByClientIdCount,
+    pairedByCodeCount,
+    groupChangedCount,
     unpairedT0Count,
     unpairedT1Count,
     unpairedCount,
@@ -318,4 +347,204 @@ export function pairAndAggregate(t0RowsRaw = [], t1RowsRaw = [], opts = {}) {
     flankerRowsByGroup,
     excludedByGroup
   };
+}
+
+const MIN_PRIVACY_N = 3;
+
+function formatMeanSd(values, dec = 1, opts = {}) {
+  const { showPlus = false, unit = '' } = opts;
+  const valid = values.filter((v) => Number.isFinite(v));
+  if (valid.length === 0) return '–';
+  if (valid.length < MIN_PRIVACY_N) {
+    return `ukryte (n = ${valid.length} < ${MIN_PRIVACY_N})`;
+  }
+  const m = mean(valid);
+  const s = sd(valid);
+  const sign = showPlus && m > 0 ? '+' : '';
+  return `${sign}${fmt(m, dec)}${unit} (SD ${fmt(s, dec)})`;
+}
+
+function maskBelowMin(n) {
+  return `n = ${n} (statystyki ukryte przy n < ${MIN_PRIVACY_N} dla ochrony anonimowości)`;
+}
+
+/**
+ * Generuje tekstowe, wyłącznie zagregowane podsumowanie sesji bez jakichkolwiek
+ * danych jednostkowych (zero SGIC, client_id, timestampów i wskazań coffee_cues).
+ * Blok porównania grup zawsze stosuje a priori kryteria jakości Flankera.
+ */
+export function buildAnonymousSessionSummary({
+  t0Rows = [],
+  t1Rows = [],
+  sessionId = 'ALL',
+  isDemo = false,
+  config = {}
+} = {}) {
+  const quality = config.quality || {};
+  const minAcc = quality.minAccPct ?? 60;
+  const minAns = quality.minAnswered ?? 15;
+  const minRt = quality.minMedianRtMs ?? 180;
+  const maxElapsed = quality.maxRecommendedElapsedMin ?? 30;
+
+  const groupsCfg = Array.isArray(config.groups) && config.groups.length
+    ? config.groups
+    : [
+        { key: 'Kawa', label: 'Kawa', isStimulant: true, nonRandomized: false },
+        { key: 'Woda', label: 'Woda', isStimulant: false, nonRandomized: false },
+        { key: 'Bez napoju', label: 'Bez napoju', isStimulant: false, nonRandomized: true }
+      ];
+  const groupKeys = groupsCfg.map((g) => g.key);
+
+  const agg = pairAndAggregate(t0Rows, t1Rows, {
+    sessionId,
+    onlyPaired: false,
+    filterFlanker: true,
+    quality,
+    groupKeys
+  });
+
+  const lines = [];
+  if (isDemo) {
+    lines.push('[UWAGA: TRYB DEMO — DANE SYMULOWANE, NIE WYSYŁAJ JAKO RAPORT Z ZAJĘĆ]');
+  }
+
+  const sessionLabel = !sessionId || sessionId === 'ALL' ? 'wszystkie sesje' : String(sessionId);
+  lines.push('=== Podsumowanie sesji (dane wyłącznie zagregowane) ===');
+  lines.push(`Tryb: ${isDemo ? 'Demo (dane symulowane)' : 'Live'} | Sesja: ${sessionLabel}`);
+  lines.push(
+    `Definicja: porównanie grup zawsze z włączonymi kryteriami jakości Flankera a priori ` +
+    `(trafność ≥ ${minAcc}%, ≥ ${minAns} odp. bez timeoutów, mediana RT ≥ ${minRt} ms); ` +
+    `statystyki dla grup/metryk z n < ${MIN_PRIVACY_N} są maskowane.`
+  );
+  lines.push('');
+
+  // --- Sekcja operacyjna i jakości danych ---
+  lines.push('[Operacyjne i jakość danych]');
+  lines.push(
+    `• Rekordy: T0 = ${agg.t0Count} | T1 = ${agg.t1Count} | ` +
+    `Sparowane = ${agg.pairedCount} (client_id: ${agg.pairedByClientIdCount}, kod SGIC: ${agg.pairedByCodeCount}) | ` +
+    `Niesparowane = ${agg.unpairedCount} (T0 bez T1: ${agg.unpairedT0Count}, T1 bez T0: ${agg.unpairedT1Count})`
+  );
+  lines.push(`• Zmiany grupy T0→T1: ${agg.groupChangedCount}`);
+
+  const elapsedStr = agg.pairedCount > 0 && Number.isFinite(agg.medianElapsedMin)
+    ? `${fmt(agg.medianElapsedMin, 0)} min${agg.elapsedWarning ? ` (uwaga: > ${maxElapsed} min)` : ''}`
+    : '–';
+  lines.push(`• Mediana odstępu T0→T1: ${elapsedStr}`);
+
+  // Trening Flankera (T1) — chronimy przed ujawnieniem pojedynczej osoby przy t1Count < 3
+  if (agg.t1Count === 0) {
+    lines.push('• Trening Flankera (T1): brak danych');
+  } else if (agg.t1Count < MIN_PRIVACY_N) {
+    lines.push(`• Trening Flankera (T1): ${maskBelowMin(agg.t1Count)}`);
+  } else {
+    const attemptVals = agg.mergedAll.map((m) => m.practice_attempts).filter((v) => Number.isFinite(v));
+    const failedPractice = agg.mergedAll.filter((m) => m.practice_passed === false).length;
+    const attemptsText = formatMeanSd(attemptVals, 1);
+    lines.push(`• Trening Flankera (T1): podejścia śr. ${attemptsText} | niezdana bramka: ${failedPractice}/${agg.t1Count}`);
+  }
+
+  // Wykluczenia jakościowe Flankera (ochrona przed ujawnieniem pojedynczej osoby i atakiem przez odejmowanie)
+  const excludedRows = agg.mergedAll.filter((m) => !m.flanker_valid);
+  if (excludedRows.length === 0) {
+    lines.push(`• Wykluczenia jakościowe Flankera: brak (0/${agg.t1Count})`);
+  } else if (agg.t1Count < MIN_PRIVACY_N) {
+    lines.push(`• Wykluczenia jakościowe Flankera: ${excludedRows.length}/${agg.t1Count} (szczegóły ukryte przy n < ${MIN_PRIVACY_N})`);
+  } else {
+    const hasSmallNonEmptyGroup = groupsCfg.some((g) => {
+      const cnt = (agg.byGroup[g.key] || []).length;
+      return cnt > 0 && cnt < MIN_PRIVACY_N;
+    });
+    const groupPart = hasSmallNonEmptyGroup
+      ? `rozbicie per grupa ukryte — grupa z n < ${MIN_PRIVACY_N}`
+      : groupsCfg.map((g) => `${g.label}: ${agg.excludedByGroup[g.key] || 0}`).join(', ');
+
+    let reasonPart;
+    if (excludedRows.length < MIN_PRIVACY_N) {
+      reasonPart = `powody ukryte przy n < ${MIN_PRIVACY_N}`;
+    } else {
+      let lowAcc = 0;
+      let lowAns = 0;
+      let lowRt = 0;
+      excludedRows.forEach((m) => {
+        const reasons = Array.isArray(m.flanker_rejection_reasons) ? m.flanker_rejection_reasons : [];
+        if (reasons.includes('low_acc')) lowAcc++;
+        if (reasons.includes('low_answered')) lowAns++;
+        if (reasons.includes('low_rt')) lowRt++;
+      });
+      reasonPart = `powody (wiersz może mieć >1): trafność < ${minAcc}%: ${lowAcc}, < ${minAns} odp.: ${lowAns}, mediana RT < ${minRt} ms: ${lowRt}`;
+    }
+
+    lines.push(`• Wykluczenia jakościowe Flankera: ${excludedRows.length}/${agg.t1Count} (${groupPart}) | ${reasonPart}`);
+  }
+  lines.push('');
+
+  // --- Sekcja porównania grup ---
+  lines.push('[Porównanie grup — kryteria jakości Flankera a priori]');
+  groupsCfg.forEach((g) => {
+    const gLabel = g.nonRandomized ? `${g.label} (nielos.)` : g.label;
+    const allRows = agg.byGroup[g.key] || [];
+    const validFlanker = agg.flankerRowsByGroup[g.key] || [];
+
+    if (allRows.length === 0) {
+      lines.push(`• ${gLabel}: brak danych`);
+      return;
+    }
+    if (allRows.length < MIN_PRIVACY_N) {
+      lines.push(`• ${gLabel}: ${maskBelowMin(allRows.length)}`);
+      return;
+    }
+
+    lines.push(`• ${gLabel} (T1: n = ${allRows.length}):`);
+
+    // 1) Pobudzenie T0 i zmiana Δ (pary T0–T1)
+    const pairedDelta = allRows.filter((m) => Number.isFinite(m.delta));
+    if (pairedDelta.length === 0) {
+      lines.push('  - Pobudzenie (pary T0–T1): – (brak danych)');
+    } else if (pairedDelta.length < MIN_PRIVACY_N) {
+      lines.push(`  - Pobudzenie (pary T0–T1): ${maskBelowMin(pairedDelta.length)}`);
+    } else {
+      const t0Str = formatMeanSd(pairedDelta.map((m) => m.arousal_t0), 1);
+      const dStr = formatMeanSd(pairedDelta.map((m) => m.delta), 1, { showPlus: true });
+      lines.push(`  - Pobudzenie (pary T0–T1, n = ${pairedDelta.length}): T0 śr. ${t0Str} | Δ śr. ${dStr}`);
+    }
+
+    // 2) Flanker + samoocena (po filtrze jakości a priori)
+    if (validFlanker.length === 0) {
+      lines.push('  - Flanker i samoocena (po filtrze jakości): brak danych');
+    } else if (validFlanker.length < MIN_PRIVACY_N) {
+      lines.push(`  - Flanker i samoocena (po filtrze jakości): ${maskBelowMin(validFlanker.length)}`);
+    } else {
+      const netStr = formatMeanSd(validFlanker.map((m) => m.flanker_net), 1, { unit: ' pkt' });
+      const accStr = formatMeanSd(validFlanker.map((m) => m.flanker_acc_pct), 1, { unit: '%' });
+      const rtStr = formatMeanSd(validFlanker.map((m) => m.flanker_med_rt_ms), 0, { unit: ' ms' });
+      const effStr = formatMeanSd(validFlanker.map((m) => m.flanker_effect_ms), 0, { unit: ' ms' });
+      const subjStr = formatMeanSd(validFlanker.map((m) => m.perf_subj), 1, { unit: '/10' });
+      lines.push(
+        `  - Flanker i samoocena (po filtrze jakości, n = ${validFlanker.length}): ` +
+        `netto śr. ${netStr} | trafność śr. ${accStr} | mediana RT śr. ${rtStr} | ` +
+        `efekt Flankera śr. ${effStr} | samoocena śr. ${subjStr}`
+      );
+    }
+
+    // 3) Odczucie działania napoju (tylko grupa stymulanta; bez rzadkich coffee_cues)
+    if (g.isStimulant) {
+      const coffeeVals = allRows.map((m) => m.coffee_effect).filter((v) => Number.isFinite(v));
+      if (coffeeVals.length === 0) {
+        lines.push('  - Odczucie działania kawy (1–10): brak danych');
+      } else if (coffeeVals.length < MIN_PRIVACY_N) {
+        lines.push(`  - Odczucie działania kawy (1–10): ${maskBelowMin(coffeeVals.length)}`);
+      } else {
+        const ge5 = coffeeVals.filter((v) => v >= 5).length;
+        const pctGe5 = Math.round((ge5 / coffeeVals.length) * 100);
+        const effStr = formatMeanSd(coffeeVals, 1);
+        lines.push(
+          `  - Odczucie działania kawy (1–10, n = ${coffeeVals.length}): ` +
+          `śr. ${effStr} | oceny ≥ 5: ${ge5}/${coffeeVals.length} (${pctGe5}%)`
+        );
+      }
+    }
+  });
+
+  return lines.join('\n');
 }
