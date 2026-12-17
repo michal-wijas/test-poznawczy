@@ -142,8 +142,8 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
             <div class="dash-card-head">
               <h2>3. Behawioralny wynik zadania (Flanker) vs. subiektywna ocena sprawności</h2>
               <div class="card3-filter-inline">
-                <label><input id="chk-filter-flanker" type="checkbox" checked /> Filtr jakości Flankera</label>
                 <span id="card3-excl-badge" class="excl-badge hidden"></span>
+                <label><input id="chk-filter-flanker" type="checkbox" checked /> Filtr jakości Flankera</label>
               </div>
             </div>
             <div class="dash-subgrid">
@@ -165,7 +165,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
           </div>
         </div>
       </div>
-      <div id="flanker-filter-note" class="filter-note hidden"></div>
+      <div id="flanker-filter-note" class="filter-note is-empty"></div>
     </div>
 
     <div id="summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-modal-title">
@@ -638,12 +638,12 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
       badgeEl.textContent = `Wykluczone: ${excludedTotal} (${breakdown})`;
       badgeEl.classList.remove('hidden');
       noteEl.textContent = `Pominięto na Karcie 3: ${excludedTotal} (${breakdown}) — kryteria filtra: trafność < ${config.quality.minAccPct}%, < ${config.quality.minAnswered} odp. bez timeoutów lub RT < ${config.quality.minMedianRtMs} ms.`;
-      noteEl.classList.remove('hidden');
+      noteEl.classList.remove('is-empty');
     } else {
       badgeEl.textContent = '';
       badgeEl.classList.add('hidden');
       noteEl.textContent = '';
-      noteEl.classList.add('hidden');
+      noteEl.classList.add('is-empty');
     }
 
     destroyChart('flanker');

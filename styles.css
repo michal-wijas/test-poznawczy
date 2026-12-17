@@ -635,6 +635,8 @@ body.is-live .fl-wrap { min-height: 100dvh; }
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
   gap: 8px;
   font-size: 0.8rem;
   color: var(--muted);
@@ -669,10 +671,12 @@ body.is-live .fl-wrap { min-height: 100dvh; }
 }
 .filter-note {
   margin-top: 6px;
+  min-height: 1.4em;
   font-size: 0.8rem;
   color: var(--muted);
   text-align: center;
 }
+.filter-note.is-empty { visibility: hidden; }
 
 /* Variant B reveal */
 .card-content { opacity: 1; visibility: visible; transition: opacity 0.35s ease; }
