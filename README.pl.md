@@ -94,7 +94,17 @@ Pełna instrukcja wdrożenia na własnym Arkuszu Google (wraz z przejściem ekra
 
 ---
 
-## 6. Autorstwo, licencje i deklaracja wsparcia AI (AI Assistance Disclosure)
+## 6. Uwagi metodologiczne, zgrzyty i kontakt
+
+Wersja v2 powstała z poprawek po realnych wpadkach z sali — dlatego najbardziej pomagają konkretne uwagi krytyczne, błędy w procedurze, niejasne kroki w instrukcji konfiguracji oraz relacje z sesji, w których wynik wyszedł płaski albo pojawiły się problemy logistyczne.
+
+- **Krótki, anonimowy formularz (~20 s, bez logowania i bez wymogu maila):** [Zgłoś uwagę lub zgrzyt →](https://forms.gle/u5rdB97vwg2FbgnL8)
+- **Sprawy techniczne / błędy kodu:** [GitHub Issues](https://github.com/michal-wijas/test-poznawczy/issues)
+- **Kontakt bezpośredni (e-mail):** przycisk *„Kopiuj adres e-mail”* w zakładce *Metodologia* w wersji [Demo na GitHub Pages](https://michal-wijas.github.io/test-poznawczy/?etap=metodologia).
+
+---
+
+## 7. Autorstwo, licencje i deklaracja wsparcia AI (AI Assistance Disclosure)
 
 - **Autor:** **Michał Wijas**
 - **Podwójna licencja** (szczegóły w [`LICENSE`](./LICENSE)):

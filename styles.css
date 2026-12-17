@@ -713,6 +713,79 @@ body.is-live .fl-wrap { min-height: 100dvh; }
   margin-top: 18px;
 }
 
+.debrief-details {
+  margin-top: 12px;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 12px;
+  background: #f8fbff;
+  padding: 10px 14px;
+}
+.debrief-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #1e3a8a;
+  font-size: 0.96rem;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.debrief-details summary::-webkit-details-marker { display: none; }
+.debrief-details summary::after {
+  content: 'Rozwiń ▾';
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #2563eb;
+  flex-shrink: 0;
+}
+.debrief-details[open] summary::after {
+  content: 'Zwiń ▴';
+}
+.debrief-q-list {
+  margin: 12px 0 2px;
+  padding-left: 20px;
+}
+.debrief-q-list li {
+  margin-bottom: 10px;
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+.debrief-q-list li:last-child { margin-bottom: 0; }
+.debrief-point {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.contact-actions .btn, .contact-actions .opt-btn {
+  width: auto;
+  padding: 10px 16px;
+  font-size: 0.92rem;
+}
+.contact-subtle-link {
+  font-size: 0.88rem;
+  color: var(--muted);
+  text-decoration: underline;
+  padding: 4px 2px;
+}
+.contact-subtle-link:hover { color: var(--text); }
+.copy-status {
+  margin-top: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ok-tx);
+  min-height: 1.2em;
+}
+
 @media (max-width: 820px) {
   .dash-grid, .dash-subgrid, .fork-grid { grid-template-columns: 1fr; }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }

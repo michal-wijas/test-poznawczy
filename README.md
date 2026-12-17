@@ -129,7 +129,17 @@ python -m http.server 8080
 
 ---
 
-## 7. Authorship, Licenses & AI Assistance Disclosure
+## 7. Methodological Critique, Field Snags & Contact
+
+Version v2 grew directly out of real classroom failure modes — concrete methodological critiques, unclear setup steps, and reports from null or logistically messy sessions are just as valuable as smooth runs.
+
+- **Anonymous 20-second form (no login, no email required):** [Report a critique or snag →](https://forms.gle/u5rdB97vwg2FbgnL8)
+- **Technical bugs & code issues:** [GitHub Issues](https://github.com/michal-wijas/test-poznawczy/issues)
+- **Direct email:** available via the *"Kopiuj adres e-mail"* button in the *Methodology* tab on the [live GitHub Pages Demo](https://michal-wijas.github.io/test-poznawczy/?etap=metodologia).
+
+---
+
+## 8. Authorship, Licenses & AI Assistance Disclosure
 
 - **Author:** **Michał Wijas**
 - **Dual License** (see [`LICENSE`](./LICENSE)):

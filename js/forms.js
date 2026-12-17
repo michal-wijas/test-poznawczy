@@ -319,6 +319,7 @@ export function renderT1({ app, config, storage, sessionId, allowSkipPractice = 
             <div class="opt-grid cols-3">
               ${config.groups.map((g) => `<button type="button" class="opt-btn ${state.group === g.key ? 'selected' : ''}" data-opt="group" data-val="${g.key}">${g.label}</button>`).join('')}
             </div>
+            <div class="sgic-hint">Jeśli w trakcie jednak nie wypiłeś/aś napoju lub zrezygnowałeś/aś, po prostu zaznacz „Bez napoju”.</div>
           </div>
 
           <div id="err-box" class="alert err hidden"></div>

@@ -3,7 +3,44 @@
 // Widoczna WYŁĄCZNIE w trybie Demo (zablokowana w trybie Live)
 // ============================================================================
 
+const FEEDBACK_FORM_URL = 'https://forms.gle/u5rdB97vwg2FbgnL8';
+
+function buildContactEmail() {
+  const local = ['michal', 'wijas', '2'].join('.');
+  const domain = ['gmail', 'com'].join('.');
+  return `${local}@${domain}`;
+}
+
+async function copyTextWithFallback(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      // fallback poniżej
+    }
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '-9999px';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch (_) {
+    ok = false;
+  }
+  document.body.removeChild(ta);
+  return ok;
+}
+
 export function renderMethodology({ app, config, onNavigate }) {
+  const issuesUrl = `${config.repoUrl}/issues`;
+
   app.innerHTML = `
     <div class="method-wrap">
       <div class="method-header">
@@ -29,6 +66,36 @@ export function renderMethodology({ app, config, onNavigate }) {
           <li><strong>Nota metodologiczna o skalach subiektywnych:</strong> 10-punktowe skale energii, skupienia, senności, samooceny sprawności i odczucia działania kawy to <strong>niewalidowane, jednoitemowe skale dydaktyczne <em>ad hoc</em></strong> — służą wyłącznie celom demonstracyjnym na zajęciach i nie stanowią zwalidowanych narzędzi psychometrycznych. Złożony wskaźnik pobudzenia wyliczany jest jako <code>(energia + skupienie + (11 − senność)) / 3</code>.</li>
           <li><strong>Progresywny debriefing (Wariant B Dashboardu):</strong> prowadzący odsłania wykresy krok po kroku (1. zmiana pobudzenia → 2. odczucie działania kawy → 3. behawioralny wynik Flankera vs. samoocena), utrzymując napięcie poznawcze przed ujawnieniem manipulacji placebo.</li>
         </ul>
+
+        <details class="debrief-details">
+          <summary>Gotowe pytania do dyskusji ze studentami podczas debriefingu (6 pytań z puentami)</summary>
+          <ol class="debrief-q-list">
+            <li>
+              <strong>Jeśli osoby w grupie „Kawa” zgłosiły wyraźne działanie kawy lub wzrost pobudzenia mimo braku kofeiny — czy to znaczy, że zmyślały?</strong>
+              <span class="debrief-point">Puenta: Nie — oczekiwania realnie modulują subiektywne odczuwanie stanu organizmu oraz sposób, w jaki interpretujemy neutralne sygnały sensoryczne (ciepło, smak, zapach, przerwę w zajęciach).</span>
+            </li>
+            <li>
+              <strong>Czy w tej grupie subiektywna ocena sprawności (Wykres 3 po prawej) idzie w parze z behawioralnym wynikiem w 45-sekundowym zadaniu ze strzałkami (Wykres 3 po lewej)?</strong>
+              <span class="debrief-point">Puenta: Nawet gdy oczekiwania podnoszą poczucie własnej skuteczności, nie muszą przekładać się na wynik w zadaniu czasowym łączącym szybkość i dokładność odpowiedzi — choć w małej grupie oba wykresy mogą układać się różnie przez zmienność losową.</span>
+            </li>
+            <li>
+              <strong>Dlaczego grupa „Bez napoju” jest domyślnie ukryta na wykresach i nie stanowi równoważnej grupy kontrolnej dla „Kawy”?</strong>
+              <span class="debrief-point">Puenta: To grupa z autoselekcją (inne nawyki kofeinowe, przeciwwskazania lub poziom wyjściowy), dlatego właściwe porównanie eksperymentalne dotyczy grup „Kawa” i „Woda”.</span>
+            </li>
+            <li>
+              <strong>Co zmienia odznaczenie „Filtra jakości Flankera” na Wykresie 3 i dlaczego pomijamy wyniki z trafnością &lt; 60%, liczbą odpowiedzi &lt; 15 lub przy <code>mediana RT &lt; 180 ms</code>?</strong>
+              <span class="debrief-point">Puenta: Kryteria jakości ustalone a priori oddzielają niezrozumienie instrukcji i przypadkowe przeklikanie od realnego wykonania zadania, a jawny licznik wykluczeń na grupę chroni przed selektywnym poprawianiem wyniku.</span>
+            </li>
+            <li>
+              <strong>Kto wiedział, co jest w kubkach, i jak przydział naprzemienny 1–2 z rzutem monetą różni się od procedury badania klinicznego?</strong>
+              <span class="debrief-point">Puenta: Na sali mamy pojedyncze zaślepienie (prowadzący wiedział, co rodzi ryzyko efektu oczekiwań badacza) oraz systematyczny przydział naprzemienny z rzutem monetą zamiast podwójnego zaślepienia i pełnej indywidualnej randomizacji z ukrytą alokacją.</span>
+            </li>
+            <li>
+              <strong>Dlaczego ten jeden pomiar na zajęciach nie wystarcza jako formalny dowód naukowy — niezależnie od tego, czy na wykresach widać różnicę?</strong>
+              <span class="debrief-point">Puenta: Mała liczebność grup oznacza duży błąd losowy i niską moc a priori przy formalnych testach, skale 1–10 są niewalidowanymi pytaniami dydaktycznymi ad hoc, a czas od spożycia i przydział systematyczny 1–2 z rzutem monetą ograniczają uogólnianie wniosków.</span>
+            </li>
+          </ol>
+        </details>
       </section>
 
       <section class="method-section">
@@ -77,7 +144,20 @@ export function renderMethodology({ app, config, onNavigate }) {
       </section>
 
       <section class="method-section">
-        <h2>5. Autorstwo, licencje i deklaracja użycia AI (AI Assistance Disclosure)</h2>
+        <h2>5. Uwagi metodologiczne, zgrzyty i kontakt</h2>
+        <p>
+          Wersja v2 powstała z poprawek po realnych wpadkach z sali — dlatego najbardziej pomagają mi konkretne uwagi krytyczne, błędy w procedurze, niejasne kroki konfiguracji oraz relacje z sesji, w których efekt wyszedł płaski albo coś rozjechało się logistycznie. Wystarczy jedno zdanie (bez logowania i bez podawania adresu e-mail).
+        </p>
+        <div class="contact-actions">
+          <a href="${FEEDBACK_FORM_URL}" target="_blank" rel="noopener noreferrer" class="btn">Zgłoś uwagę lub zgrzyt (~20 s, bez logowania) →</a>
+          <button id="m-copy-email" type="button" class="opt-btn">Kopiuj adres e-mail</button>
+          <a href="${issuesUrl}" target="_blank" rel="noopener noreferrer" class="contact-subtle-link">GitHub Issues</a>
+        </div>
+        <div id="m-copy-status" class="copy-status" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="method-section">
+        <h2>6. Autorstwo, licencje i deklaracja użycia AI (AI Assistance Disclosure)</h2>
         <ul>
           <li><strong>Autor:</strong> ${config.author}</li>
           <li><strong>Podwójna licencja:</strong> kod źródłowy udostępniany na licencji <strong>MIT</strong>; dokumentacja, opisy metodologiczne i materiały dydaktyczne (w tym przewodnik PDF) na licencji <strong>CC BY 4.0</strong>.</li>
@@ -96,4 +176,19 @@ export function renderMethodology({ app, config, onNavigate }) {
 
   document.getElementById('m-go-dash').addEventListener('click', () => onNavigate('?etap=wyniki'));
   document.getElementById('m-go-part').addEventListener('click', () => onNavigate('?etap=t0'));
+
+  const copyBtn = document.getElementById('m-copy-email');
+  const copyStatus = document.getElementById('m-copy-status');
+  if (copyBtn && copyStatus) {
+    copyBtn.addEventListener('click', async () => {
+      const email = buildContactEmail();
+      const copied = await copyTextWithFallback(email);
+      if (copied) {
+        copyBtn.textContent = 'Skopiowano e-mail ✓';
+        copyStatus.textContent = `Skopiowano do schowka: ${email}`;
+      } else {
+        copyStatus.textContent = `Adres e-mail: ${email}`;
+      }
+    });
+  }
 }
