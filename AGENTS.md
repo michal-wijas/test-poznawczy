@@ -21,6 +21,6 @@
 - Parowanie w `stats.js` wyłącznie **wzajemnie jednoznaczne 1-do-1** (bez zachłannego parowania i bez fuzzy matchingu na polach liczbowych).
 
 ## 4. Dokumentacja i nawyki pracy (Self-Audit)
-- Przy edycji `docs/przewodnik-prowadzacego.html` pilnuj zwięzłego układu A4 bez pustych przepełnień (domyślnie 2 strony A4; pytaj przed zwiększeniem liczby stron).
+- Przy edycji `docs/przewodnik-prowadzacego.html` pilnuj zwięzłego układu A4 bez pustych przepełnień (domyślnie 3 strony A4; pytaj przed zwiększeniem liczby stron).
 - Przed przedstawieniem nowego planu implementacji lub zakończeniem kodowania wykonaj krótką auto-recenzję (Red Team) pod kątem punktów 1–3 i wskaż ewentualne ryzyka brzegowe.
 - Po każdej zmianie kodu uruchom `node --test` i napraw błędy przed oddaniem wyniku; nie zostawiaj w `git status` tymczasowych kluczy, testowych URL-i ani skryptów pomocniczych.

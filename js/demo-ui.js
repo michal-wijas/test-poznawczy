@@ -6,7 +6,7 @@ import { parseK5bCode } from './stats.js';
 import { getK5bIconLabel } from './icons.js';
 
 export const DEMO_DASHBOARD_META = Object.freeze({
-  heading: 'Wyniki eksperymentu (Demo — dane symulowane)',
+  heading: 'Wyniki eksperymentu (Demo — dane przykładowe)',
   summaryBanner: '[UWAGA: TRYB DEMO — DANE SYMULOWANE, NIE WYSYŁAJ JAKO RAPORT Z ZAJĘĆ]',
   summaryModeLabel: 'Demo (dane symulowane)',
   summaryFooterNote: 'Tryb Demo: to podgląd raportu technicznego na danych symulowanych (nie pochodzą od realnych uczestników). W trybie Live raport techniczny pomaga zgłaszać ewentualne zgrzyty konfiguracyjne bez wyników psychologicznych.'
@@ -18,14 +18,14 @@ export function renderDemoBar({ mountEl, currentEtap, storage }) {
     <div class="demo-bar">
       <div class="demo-bar-left">
         <span class="demo-badge">Demo</span>
-        <span>Pasek Demo (niewidoczny na sali) · dane symulowane</span>
+        <span class="demo-bar-hint">Podgląd na danych przykładowych</span>
       </div>
       <nav class="demo-bar-nav" aria-label="Nawigacja demo">
         <a href="./" class="demo-link ${!currentEtap ? 'active' : ''}">Start</a>
-        <a href="?etap=wyniki" class="demo-link ${currentEtap === 'wyniki' ? 'active' : ''}">Panel wyników</a>
-        <a href="?etap=kreator" class="demo-link ${currentEtap === 'kreator' ? 'active' : ''}">Kreator Live (QR)</a>
-        <a href="?etap=metodologia" class="demo-link ${currentEtap === 'metodologia' ? 'active' : ''}">Metodologia i PDF</a>
-        <button id="btn-reset-demo" type="button" class="demo-link reset">Resetuj dane demo</button>
+        <a href="?etap=wyniki" class="demo-link ${currentEtap === 'wyniki' ? 'active' : ''}">Wyniki</a>
+        <a href="?etap=kreator" class="demo-link ${currentEtap === 'kreator' ? 'active' : ''}">Kreator QR</a>
+        <a href="?etap=metodologia" class="demo-link ${currentEtap === 'metodologia' ? 'active' : ''}">Metodologia</a>
+        <button id="btn-reset-demo" type="button" class="demo-link reset">Reset</button>
       </nav>
     </div>
   `;
@@ -45,49 +45,62 @@ export function renderDemoForkLanding({ app, config }) {
       <div class="fork-hero">
         <h1>Stymulanty a funkcje poznawcze</h1>
         <p class="sub">
-          Interaktywne narzędzie dydaktyczno-eksperymentalne (zadanie Flankera + pomiar T0/T1 + panel wyników na żywo).<br>
-          Wybierz ścieżkę, w której chcesz przetestować aplikację:
+          Ćwiczenie dydaktyczne na zajęcia ze studentami: demonstracja efektu oczekiwań i zadanie uwagi wzrokowej z wynikami na żywo.
         </p>
       </div>
 
       <div class="fork-grid">
         <div class="fork-card accent">
           <div>
-            <span class="fork-tag">Ścieżka 1 · Pełne doświadczenie</span>
-            <h2>Przejdź jak uczestnik (bez spoilera)</h2>
-            <p class="sub">Biała karta pokazuje dokładnie widok studenta na sali (bez spoilera); zewnętrzny panel Demo pod spodem pozwala przyspieszyć 15-minutową przerwę i na końcu odkryć ujawnienie procedury.</p>
+            <span class="fork-tag">1 · Widok studenta</span>
+            <h2>Przetestuj jak uczestnik</h2>
+            <p class="sub">Zobacz dokładnie to, co widzi student na telefonie — bez zdradzania celu ćwiczenia aż do finału.</p>
             <ul class="fork-list">
-              <li>Pomiar bazowy T0 z niebiograficznym kodem <strong>K5b</strong> (3 ikony + liczba 1–99)</li>
-              <li>Przycisk <strong>„Symuluj upływ 15 min”</strong> (realistyczny odstęp T0→T1)</li>
-              <li>Zadanie <strong>Flankera</strong> (12 prób treningowych z bramką + szybki test 15 s lub 45 s)</li>
-              <li>Skale końcowe T1, <strong>debriefing</strong> i Twój własny wynik w panelu wyników</li>
+              <li>Krótka ankieta wstępna i kod uczestnika (3 ikony + liczba)</li>
+              <li>Symulacja 15-minutowej przerwy jednym kliknięciem</li>
+              <li>Zadanie ze strzałkami, skale końcowe i ujawnienie procedury</li>
             </ul>
           </div>
           <div class="fork-actions">
-            <a href="?etap=t0" class="btn">Rozpocznij jako uczestnik (Część 1) →</a>
+            <a href="?etap=t0" class="btn">Rozpocznij jako uczestnik →</a>
           </div>
         </div>
 
         <div class="fork-card">
           <div>
-            <span class="fork-tag research">Ścieżka 2 · Dla badaczy i prowadzących</span>
-            <h2>Tryb badacza / Podgląd wyników</h2>
-            <p class="sub">Natychmiastowy dostęp do w pełni symulowanych wyników (nie pochodzą od realnych uczestników), narzędzi jakości danych i dokumentacji wdrożeniowej.</p>
+            <span class="fork-tag research">2 · Podgląd prowadzącego</span>
+            <h2>Panel wyników i metodologia</h2>
+            <p class="sub">Sprawdź wykresy na rzutnik na przykładowej grupie oraz założenia dydaktyczne ćwiczenia.</p>
             <ul class="fork-list">
-              <li>Odblokowany <strong>panel wyników</strong> (stopniowe odsłanianie wykresów 1 → 2 → 3)</li>
-              <li>Przełącznik <strong>filtra jakości Flankera</strong> (6 przypadków brzegowych), spójna próba i filtr sesji</li>
-              <li>Szybki podgląd Flankera z możliwością pominięcia treningu</li>
-              <li>Zakładka <strong>Metodologia i Field Post-Mortem</strong> + przewodnik PDF (2 str. A4)</li>
+              <li>Odsłanianie wykresów krok po kroku (<code>1 → 2 → 3</code>)</li>
+              <li>Filtry jakości zadania i parowania odpowiedzi T0 + T1</li>
+              <li>Pytania do dyskusji, ograniczenia i wnioski z sali</li>
             </ul>
           </div>
           <div class="fork-actions">
             <a href="?etap=wyniki" class="btn secondary">Otwórz panel wyników</a>
-            <a href="?etap=kreator" class="opt-btn">Kreator Sesji Live (linki i lokalne QR)</a>
-            <a href="?etap=t1&podglad=badacz" class="opt-btn">Szybki podgląd zadania Flankera</a>
-            <a href="?etap=metodologia" class="opt-btn">Metodologia, wnioski z wdrożenia i PDF</a>
+            <div class="fork-sublinks">
+              <a href="?etap=t1&podglad=badacz">Podgląd zadania ze strzałkami</a>
+              <span aria-hidden="true">·</span>
+              <a href="?etap=metodologia">Metodologia i dokumentacja</a>
+            </div>
           </div>
         </div>
       </div>
+
+      <section class="fork-teach-card">
+        <div class="fork-teach-copy">
+          <span class="fork-tag teach">3 · Własne zajęcia (~5 min, bez GitHuba)</span>
+          <h2>Poprowadź to ćwiczenie ze swoją grupą</h2>
+          <p class="sub mb-0">
+            Skopiuj gotowy Arkusz Google, wklej adres skryptu i wygeneruj lokalne kody QR na salę — dane studentów trafiają wyłącznie do Twojego Arkusza.
+          </p>
+        </div>
+        <div class="fork-teach-actions">
+          <a href="?etap=kreator" class="btn">Otwórz Kreator QR →</a>
+          <a href="./docs/przewodnik-prowadzacego.pdf" target="_blank" rel="noopener noreferrer" class="opt-btn">Przewodnik PDF (3 str. A4)</a>
+        </div>
+      </section>
 
       <p class="small-note text-center mt-16" id="fork-footer-note"></p>
     </div>
@@ -95,7 +108,7 @@ export function renderDemoForkLanding({ app, config }) {
   const footerNote = document.getElementById('fork-footer-note');
   if (footerNote) {
     footerNote.textContent =
-      `Autor: ${config.author} · Licencja: MIT (kod) + CC BY 4.0 (dokumentacja) · Tryb Demo używa wyłącznie w pełni symulowanych danych (nie pochodzą od realnych uczestników).`;
+      `Autor: ${config.author} · Licencja: MIT (kod) + CC BY 4.0 (materiały) · Dane w trybie Demo są w pełni symulowane.`;
   }
 }
 

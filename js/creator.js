@@ -14,17 +14,17 @@ import { isValidSessionId } from './stats.js';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const URL_ERROR_TEXT = Object.freeze({
-  EMPTY_URL: 'Wklej adres Web App (kończący się na /exec) z Google Apps Script.',
-  SPREADSHEET_URL: 'Wkleiłeś/aś link do samego Arkusza Google (docs.google.com/spreadsheets/...) zamiast adresu wdrożonej Aplikacji internetowej (/exec). Otwórz w Arkuszu: Rozszerzenia → Apps Script → Wdróż i skopiuj link /exec. Upewnij się też, że Arkusz jest PRYWATNY (nie klikaj przycisku „Udostępnij”!).',
-  DEV_DEPLOYMENT_URL: 'Wkleiłeś/aś link testowy kończący się na /dev — wymaga on logowania na Twoje konto Google i nie zadziała na telefonach studentów. Skopiuj adres produkcyjny kończący się na /exec (Apps Script → Wdróż → Zarządzaj wdrożeniami).',
-  WORKSPACE_DOMAIN_URL: 'Wykryto adres z domeny Google Workspace (/a/macros/...). Konta uczelniane Workspace zwykle blokują anonimowy dostęp „Każdy” oraz używają innej ścieżki niż standardowy Blind Runner (/macros/s/.../exec). Użyj standardowego wdrożenia lub ścieżki JATOS/MindProbe.',
-  INVALID_EXEC_URL: 'Nieprawidłowy adres. Oczekiwany format to: https://script.google.com/macros/s/<ID_WDROŻENIA>/exec'
+  EMPTY_URL: 'Wklej adres Aplikacji internetowej (kończący się na /exec) skopiowany z Apps Script.',
+  SPREADSHEET_URL: 'Wkleiłeś/aś link do samego Arkusza Google zamiast adresu wdrożonego skryptu (/exec). Otwórz w Arkuszu: Rozszerzenia → Apps Script → Wdróż i skopiuj link kończący się na /exec. Arkusz musi pozostać prywatny (nie klikaj „Udostępnij”).',
+  DEV_DEPLOYMENT_URL: 'Wkleiłeś/aś link testowy kończący się na /dev — nie zadziała na telefonach studentów. Skopiuj adres produkcyjny kończący się na /exec (Apps Script → Wdróż → Zarządzaj wdrożeniami).',
+  WORKSPACE_DOMAIN_URL: 'Wykryto adres konta uczelnianego Google Workspace (/a/macros/...). Konta Workspace zwykle blokują anonimowy dostęp „Każdy” — użyj standardowego konta Google albo wdrożenia na własnym serwerze.',
+  INVALID_EXEC_URL: 'Nieprawidłowy adres. Oczekiwany format to: https://script.google.com/macros/s/<ID>/exec'
 });
 
 const BASE_ERROR_TEXT = Object.freeze({
-  EMPTY_BASE_URL: 'Wpisz rzeczywisty adres wdrożonego Blind Runnera (np. https://twoja-nazwa.pages.dev/uwaga/v2/), zanim wygenerujesz linki i kody QR.',
-  PLACEHOLDER_BASE_URL: 'Adres Blind Runnera zawiera nieuzupełniony placeholder — wpisz prawdziwy adres HTTPS swojego wdrożenia Cloudflare Pages, aby uniknąć wygenerowania niedziałających kodów QR.',
-  INVALID_BASE_URL: 'Nieprawidłowy adres Blind Runnera — wymagany jest poprawny adres zaczynający się od https:// (lub http://localhost do testów lokalnych).'
+  EMPTY_BASE_URL: 'Wpisz w „Opcjach zaawansowanych” adres wdrożonego formularza (HTTPS), zanim wygenerujesz kody QR.',
+  PLACEHOLDER_BASE_URL: 'Adres formularza w „Opcjach zaawansowanych” zawiera nieuzupełniony placeholder — wpisz prawdziwy adres HTTPS.',
+  INVALID_BASE_URL: 'Nieprawidłowy adres formularza w „Opcjach zaawansowanych” — wymagany jest adres zaczynający się od https:// (lub http://localhost).'
 });
 
 /**
@@ -129,63 +129,88 @@ async function copyString(text) {
 export function renderCreator({ app, config, onNavigate }) {
   app.innerHTML = `
     <div class="creator-wrap">
-      <div class="method-header no-print">
-        <h1>Kreator Sesji Live (B++)</h1>
-        <p class="sub">
-          Wygeneruj gotowe linki i lokalne kody QR dla własnych zajęć — bez zakładania konta na GitHubie. Całość działa <strong>w 100% lokalnie w Twojej przeglądarce</strong> (Twój adres <code>/exec</code> nie jest nigdzie zapisywany ani wysyłany do autora).
-        </p>
-        <div class="method-actions">
+      <header class="creator-header no-print">
+        <div class="creator-header-top">
+          <div>
+            <h1>Przygotuj własne zajęcia (Kreator QR)</h1>
+            <p class="sub mb-0">
+              Wszystko działa w 100% lokalnie w przeglądarce — Twój adres skryptu nie jest nigdzie zapisywany ani wysyłany do autora.
+            </p>
+          </div>
+          <div class="creator-header-links">
+            <a href="./docs/przewodnik-prowadzacego.pdf" target="_blank" rel="noopener noreferrer" class="opt-btn">Przewodnik PDF</a>
+            <button id="cr-go-method" type="button" class="opt-btn">Metodologia</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="creator-step no-print">
+        <div class="creator-step-head">
+          <span class="step-num">1</span>
+          <h2>Przygotuj prywatny Arkusz Google</h2>
+        </div>
+        <ol class="creator-mini-steps">
+          <li>Kliknij poniżej, aby utworzyć własną kopię Arkusza (zawiera gotowy skrypt <code>Code.gs</code>).</li>
+          <li>Na zakładce <code>START</code> wpisz w żółtą komórkę <code>B2</code> jednorazowe hasło do panelu (min. 8 znaków).</li>
+          <li>Wybierz <strong>Rozszerzenia → Apps Script → Wdróż → Nowe wdrożenie → Aplikacja internetowa</strong> (<em>Wykonaj jako: Ja</em>, <em>Kto ma dostęp: Każdy</em>) i skopiuj adres kończący się na <code>/exec</code>.</li>
+        </ol>
+        <div class="creator-step1-bar">
           <span id="cr-template-slot"></span>
-          <a href="./docs/przewodnik-prowadzacego.pdf" target="_blank" rel="noopener noreferrer" class="opt-btn">Przewodnik PDF (2 str. A4)</a>
-          <button id="cr-go-method" type="button" class="opt-btn">Metodologia</button>
+          <p class="creator-inline-warn mb-0">
+            <strong>Nie klikaj przycisku „Udostępnij” na Arkuszu</strong> — Arkusz pozostaje prywatny; dostęp „Każdy” ustawiasz tylko w oknie <em>Wdróż</em>.
+          </p>
         </div>
-      </div>
+      </section>
 
-      <section class="method-section no-print">
-        <h2>1. Wklej adres swojego Web App (<code>/exec</code>)</h2>
-        <div class="alert warn">
-          <strong>Pamiętaj o Arkuszu Google:</strong> wpisz jednorazowe hasło (min. 8 znaków) w <code>START!B2</code>, wdróż Web App (<em>Wykonaj jako: Ja</em>, <em>Kto ma dostęp: Każdy</em>) i <strong>NIE klikaj niebieskiego przycisku „Udostępnij” (Share) na Arkuszu</strong>.
+      <section class="creator-step no-print">
+        <div class="creator-step-head">
+          <span class="step-num">2</span>
+          <h2>Połącz swój Arkusz i wygeneruj kody QR</h2>
         </div>
 
-        <div class="field">
-          <label class="q" for="cr-exec-url">Adres Web App z Google Apps Script (kończący się na <code>/exec</code>):</label>
+        <div class="field mb-14">
+          <label class="q" for="cr-exec-url">Adres Web App z Apps Script (kończący się na <code>/exec</code>):</label>
           <input id="cr-exec-url" type="url" class="creator-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" autocomplete="off" spellcheck="false" />
           <div id="cr-exec-err" class="alert err hidden mt-8"></div>
         </div>
 
-        <div class="creator-two-col">
-          <div class="field">
-            <label class="q" for="cr-base-url">Adres Blind Runnera (Cloudflare Pages <code>/uwaga/v2/</code>):</label>
-            <input id="cr-base-url" type="url" class="creator-input" placeholder="https://twoja-nazwa.pages.dev/uwaga/v2/" autocomplete="off" spellcheck="false" />
-            <div class="sgic-hint">Wymagany rzeczywisty adres HTTPS wdrożonego Blind Runnera (lub <code>http://localhost:...</code> w testach).</div>
-          </div>
-
-          <div class="field">
-            <label class="q" for="cr-session-id">Identyfikator sesji (opcjonalnie, np. <code>2026-12-26-gr1</code>):</label>
-            <input id="cr-session-id" type="text" class="creator-input" maxlength="32" placeholder="domyślnie bieżąca data (YYYY-MM-DD)" autocomplete="off" spellcheck="false" />
-            <div class="sgic-hint">Dozwolone litery, cyfry, <code>-</code> i <code>_</code> (bez spacji i polskich znaków).</div>
-          </div>
-        </div>
-
-        <div id="cr-base-warn" class="alert warn hidden"></div>
-        <div id="cr-session-err" class="alert err hidden"></div>
-
         <div class="creator-actions-row">
-          <button id="cr-btn-health" type="button" class="btn">Sprawdź połączenie (?action=health)</button>
-          <button id="cr-btn-generate" type="button" class="btn secondary">Generuj linki i kody QR</button>
+          <button id="cr-btn-run" type="button" class="btn">Sprawdź połączenie i wygeneruj kody QR</button>
         </div>
 
+        <details id="cr-advanced" class="creator-advanced">
+          <summary>Opcje zaawansowane (nazwa sesji, własny adres formularza)</summary>
+          <div class="creator-two-col mt-12">
+            <div class="field mb-0">
+              <label class="q" for="cr-session-id">Nazwa sesji (opcjonalnie):</label>
+              <input id="cr-session-id" type="text" class="creator-input" maxlength="32" placeholder="domyślnie bieżąca data (RRRR-MM-DD)" autocomplete="off" spellcheck="false" />
+              <div class="sgic-hint">Litery bez polskich znaków, cyfry, <code>-</code> i <code>_</code> (np. <code>gr1-wtorek</code>).</div>
+            </div>
+            <div class="field mb-0">
+              <label class="q" for="cr-base-url">Adres formularza dla studentów:</label>
+              <input id="cr-base-url" type="url" class="creator-input" placeholder="https://twoja-domena.pages.dev/uwaga/v2/" autocomplete="off" spellcheck="false" />
+              <div class="sgic-hint">Domyślny neutralny adres z konfiguracji — zmień tylko przy własnym hostingu.</div>
+            </div>
+          </div>
+        </details>
+
+        <div id="cr-base-warn" class="alert warn hidden mt-12"></div>
+        <div id="cr-session-err" class="alert err hidden mt-12"></div>
         <div id="cr-health-box" class="hidden mt-12"></div>
       </section>
 
-      <section id="cr-output-section" class="method-section hidden">
+      <section id="cr-output-section" class="creator-step hidden">
         <div class="creator-output-head no-print">
-          <h2>2. Gotowe linki i kody QR na salę</h2>
+          <div class="creator-step-head mb-0">
+            <span class="step-num">3</span>
+            <h2>Gotowe kody QR na salę</h2>
+          </div>
           <button id="cr-btn-print" type="button" class="btn-sm">Drukuj karty QR (A4)</button>
         </div>
 
-        <div id="cr-links-list" class="creator-links-list no-print"></div>
+        <div id="cr-output-warn" class="alert warn hidden no-print"></div>
         <div id="cr-qr-grid" class="qr-grid"></div>
+        <div id="cr-admin-slot" class="no-print"></div>
       </section>
     </div>
 
@@ -201,7 +226,7 @@ export function renderCreator({ app, config, onNavigate }) {
     </div>
   `;
 
-  // Opcjonalny przycisk szablonu /copy (gdy skonfigurowany w config.js)
+  // Przycisk szablonu /copy czytany bezpośrednio z config.js (bez duplikowania URL)
   const tplSlot = document.getElementById('cr-template-slot');
   if (config.sheetTemplateCopyUrl && /^https:\/\/docs\.google\.com\/spreadsheets\//i.test(config.sheetTemplateCopyUrl)) {
     const a = document.createElement('a');
@@ -209,12 +234,12 @@ export function renderCreator({ app, config, onNavigate }) {
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     a.className = 'btn';
-    a.textContent = 'Utwórz kopię Arkusza Google (/copy) →';
+    a.textContent = 'Utwórz kopię Arkusza Google →';
     tplSlot.appendChild(a);
   } else {
     const span = document.createElement('span');
     span.className = 'small-note';
-    span.textContent = 'Szablon /copy: zobacz docs/szablon-arkusza-spec.md lub Stronę 2 PDF.';
+    span.textContent = 'Szablon /copy: zobacz docs/szablon-arkusza-spec.md lub Przewodnik PDF.';
     tplSlot.appendChild(span);
   }
 
@@ -223,15 +248,16 @@ export function renderCreator({ app, config, onNavigate }) {
   const execInput = document.getElementById('cr-exec-url');
   const baseInput = document.getElementById('cr-base-url');
   const sessInput = document.getElementById('cr-session-id');
+  const advDetails = document.getElementById('cr-advanced');
   const execErrEl = document.getElementById('cr-exec-err');
   const baseWarnEl = document.getElementById('cr-base-warn');
   const sessErrEl = document.getElementById('cr-session-err');
   const healthBox = document.getElementById('cr-health-box');
   const outputSec = document.getElementById('cr-output-section');
-  const linksList = document.getElementById('cr-links-list');
+  const outputWarn = document.getElementById('cr-output-warn');
   const qrGrid = document.getElementById('cr-qr-grid');
-  const btnHealth = document.getElementById('cr-btn-health');
-  const btnGen = document.getElementById('cr-btn-generate');
+  const adminSlot = document.getElementById('cr-admin-slot');
+  const btnRun = document.getElementById('cr-btn-run');
   const btnPrint = document.getElementById('cr-btn-print');
 
   const projModal = document.getElementById('qr-projector-modal');
@@ -241,6 +267,7 @@ export function renderCreator({ app, config, onNavigate }) {
   const projHint = document.getElementById('qr-proj-hint');
   const projClose = document.getElementById('qr-proj-close');
 
+  // Domyślna wartość z config.js bez duplikowania logiki
   if (config.blindRunnerUrl) {
     baseInput.value = config.blindRunnerUrl;
   }
@@ -282,189 +309,70 @@ export function renderCreator({ app, config, onNavigate }) {
     sessErrEl.textContent = '';
   }
 
-  function renderHealthDiagnosticError(execUrl, errMsg) {
-    healthBox.replaceChildren();
-    healthBox.className = 'alert err mt-12';
-
-    const title = document.createElement('strong');
-    title.textContent = 'Nie udało się połączyć z adresem Web App (błąd sieci / CORS / dostępu):';
-    healthBox.appendChild(title);
-
-    const detail = document.createElement('p');
-    detail.className = 'small-note mt-6 mb-8';
-    detail.textContent = `Szczegół techniczny: ${errMsg}`;
-    healthBox.appendChild(detail);
-
-    const ul = document.createElement('ul');
-    ul.className = 'creator-checklist';
-    const checks = [
-      'Sprawdź w Apps Script → Wdróż → Zarządzaj wdrożeniami, czy ustawiono: „Wykonaj jako: Ja” oraz „Kto ma dostęp: Każdy”.',
-      'Jeśli używasz konta uczelnianego (Google Workspace), administrator domeny może blokować publiczne aplikacje Apps Script.',
-      'Wyłącz na chwilę agresywny bloker (np. Brave Shields / uBlock) blokujący żądania do script.google.com.',
-      'Otwórz poniższy przycisk w nowej karcie — jeśli Google wyświetli ekran logowania, brakuje ustawienia „Kto ma dostęp: Każdy”.'
-    ];
-    for (const c of checks) {
-      const li = document.createElement('li');
-      li.textContent = c;
-      ul.appendChild(li);
-    }
-    healthBox.appendChild(ul);
-
-    const sep = execUrl.includes('?') ? '&' : '?';
-    const testLink = document.createElement('a');
-    testLink.href = execUrl + sep + 'action=health';
-    testLink.target = '_blank';
-    testLink.rel = 'noopener noreferrer';
-    testLink.className = 'btn-sm mt-8 inline-btn';
-    testLink.textContent = 'Otwórz test ?action=health w nowej karcie →';
-    healthBox.appendChild(testLink);
-  }
-
-  function renderHealthSuccess(data) {
-    healthBox.replaceChildren();
-    const versionOk = data && data.ok === true && data.api_version === 2 && data.app_id === 'uwaga-v2';
-    const keyOk = Boolean(data && data.admin_key_configured);
-    const accepting = data && data.accepting_responses !== false;
-
-    healthBox.className = versionOk && keyOk ? 'alert ok mt-12' : 'alert warn mt-12';
-
-    const heading = document.createElement('strong');
-    heading.textContent = versionOk
-      ? (keyOk ? 'Połączenie poprawne — backend gotowy do zajęć!' : 'Połączenie działa, ale dokończ ustawienie hasła w START!B2:')
-      : 'Połączono, ale odpowiedź nie pasuje do oczekiwanego backendu uwaga-v2 (api_version: 2).';
-    healthBox.appendChild(heading);
-
-    const ul = document.createElement('ul');
-    ul.className = 'creator-checklist';
-
-    const items = [
-      `Backend: api_version = ${String(data && data.api_version)} | app_id = ${String(data && data.app_id)}`,
-      keyOk
-        ? 'Hasło panelu (START!B2): skonfigurowane i automatycznie ukryte (SHA-256) ✓'
-        : (data && data.admin_key_error === 'WEAK_ADMIN_KEY'
-          ? 'Hasło panelu (START!B2): ZA KRÓTKIE lub domyślny tekst — wpisz min. 8 znaków w START!B2 i kliknij ponownie.'
-          : 'Hasło panelu (START!B2): BRAK — utwórz zakładkę START, sformatuj B2 jako Zwykły tekst (@) i wpisz hasło min. 8 znaków.'),
-      `Przyjmowanie odpowiedzi (kill-switch): ${accepting ? 'OTWARTE' : 'ZAMKNIĘTE'}`
-    ];
-
-    for (const txt of items) {
-      const li = document.createElement('li');
-      li.textContent = txt;
-      ul.appendChild(li);
-    }
-    healthBox.appendChild(ul);
-  }
-
-  btnHealth.addEventListener('click', async () => {
-    clearErrors();
-    const parsed = parseInstructorWebAppUrl(execInput.value);
-    if (!parsed.ok) {
-      execErrEl.textContent = URL_ERROR_TEXT[parsed.errorCode] || URL_ERROR_TEXT.INVALID_EXEC_URL;
+  function validateInputs() {
+    const parsedExec = parseInstructorWebAppUrl(execInput.value);
+    if (!parsedExec.ok) {
+      execErrEl.textContent = URL_ERROR_TEXT[parsedExec.errorCode] || URL_ERROR_TEXT.INVALID_EXEC_URL;
       execErrEl.classList.remove('hidden');
-      return;
+      execInput.focus();
+      return null;
     }
 
-    btnHealth.disabled = true;
-    btnHealth.textContent = 'Sprawdzanie…';
-    healthBox.className = 'alert info mt-12';
-    healthBox.textContent = 'Wysyłam testowe żądanie GET ?action=health (credentials: omit)…';
-
-    try {
-      const data = await checkBackendHealth(parsed.execUrl);
-      renderHealthSuccess(data);
-    } catch (err) {
-      renderHealthDiagnosticError(parsed.execUrl, err ? err.message : 'TypeError: Failed to fetch');
-    } finally {
-      btnHealth.disabled = false;
-      btnHealth.textContent = 'Sprawdź połączenie (?action=health)';
+    const baseCheck = validateBlindRunnerBaseUrl(baseInput.value);
+    if (!baseCheck.ok) {
+      advDetails.open = true;
+      baseWarnEl.textContent = BASE_ERROR_TEXT[baseCheck.errorCode] || BASE_ERROR_TEXT.INVALID_BASE_URL;
+      baseWarnEl.classList.remove('hidden');
+      baseInput.focus();
+      return null;
     }
-  });
 
-  function renderGeneratedOutputs(links) {
-    linksList.replaceChildren();
+    const sid = sessInput.value.trim();
+    if (sid && !isValidSessionId(sid)) {
+      advDetails.open = true;
+      sessErrEl.textContent = 'Nieprawidłowa nazwa sesji — użyj 1–32 znaków (litery bez polskich znaków, cyfry, - lub _, bez znaku - na początku).';
+      sessErrEl.classList.remove('hidden');
+      sessInput.focus();
+      return null;
+    }
+
+    const links = buildSessionLinks({
+      blindRunnerBaseUrl: baseCheck.normalizedUrl,
+      scriptId: parsedExec.scriptId,
+      sessionId: sid
+    });
+    if (!links.ok) {
+      advDetails.open = true;
+      baseWarnEl.textContent = BASE_ERROR_TEXT[links.errorCode] || 'Nie udało się zbudować linków sesji.';
+      baseWarnEl.classList.remove('hidden');
+      return null;
+    }
+
+    return { parsedExec, links };
+  }
+
+  function renderGeneratedOutputs(links, warningBannerText = '') {
     qrGrid.replaceChildren();
+    adminSlot.replaceChildren();
 
-    const linkDefs = [
-      {
-        title: 'Część 1 – pomiar bazowy (T0)',
-        url: links.t0Url,
-        badge: 'Dla studentów (przed napojem)',
-        isAdmin: false
-      },
-      {
-        title: 'Część 2 – zadanie uwagi i skale (T1)',
-        url: links.t1Url,
-        badge: 'Dla studentów (po przerwie 15–20 min)',
-        isAdmin: false
-      },
-      {
-        title: 'Panel wyników (wymaga hasła z START!B2)',
-        url: links.resultsUrl,
-        badge: 'TYLKO DLA PROWADZĄCEGO — bez kodu QR',
-        isAdmin: true
-      }
-    ];
-
-    for (const def of linkDefs) {
-      const row = document.createElement('div');
-      row.className = def.isAdmin ? 'creator-link-card is-admin' : 'creator-link-card';
-
-      const top = document.createElement('div');
-      top.className = 'creator-link-top';
-      const strong = document.createElement('strong');
-      strong.textContent = def.title;
-      const badge = document.createElement('span');
-      badge.className = def.isAdmin ? 'creator-badge-warn' : 'creator-badge';
-      badge.textContent = def.badge;
-      top.appendChild(strong);
-      top.appendChild(badge);
-
-      const urlBox = document.createElement('div');
-      urlBox.className = 'creator-url-row';
-
-      const inp = document.createElement('input');
-      inp.type = 'text';
-      inp.readOnly = true;
-      inp.className = 'creator-url-out';
-      inp.value = def.url;
-      inp.setAttribute('aria-label', def.title);
-
-      const btnCopy = document.createElement('button');
-      btnCopy.type = 'button';
-      btnCopy.className = 'btn-sm';
-      btnCopy.textContent = 'Kopiuj';
-      btnCopy.addEventListener('click', async () => {
-        const ok = await copyString(def.url);
-        btnCopy.textContent = ok ? 'Skopiowano ✓' : 'Zaznacz ręcznie';
-        setTimeout(() => { btnCopy.textContent = 'Kopiuj'; }, 1800);
-      });
-
-      const openA = document.createElement('a');
-      openA.href = def.url;
-      openA.target = '_blank';
-      openA.rel = 'noopener noreferrer';
-      openA.className = 'btn-sm btn-step';
-      openA.textContent = 'Otwórz';
-
-      urlBox.appendChild(inp);
-      urlBox.appendChild(btnCopy);
-      urlBox.appendChild(openA);
-
-      row.appendChild(top);
-      row.appendChild(urlBox);
-      linksList.appendChild(row);
+    if (warningBannerText) {
+      outputWarn.textContent = warningBannerText;
+      outputWarn.classList.remove('hidden');
+    } else {
+      outputWarn.textContent = '';
+      outputWarn.classList.add('hidden');
     }
 
-    // Wyłącznie 2 karty QR (T0 i T1 — świadomie ZERO QR dla Panelu wyników!)
+    // Wyłącznie 2 karty QR dla studentów (świadomie ZERO QR dla Panelu wyników!)
     const qrDefs = [
       {
-        title: 'Część 1 – Pomiar bazowy (T0)',
-        subtitle: 'Zeskanuj aparatem telefonu przed wypiciem napoju',
+        title: 'Część 1 — przed napojem (T0)',
+        subtitle: 'Zeskanuj aparatem telefonu przed rozdaniem kubków',
         url: links.t0Url,
         pngName: 'qr-czesc-1-t0.png'
       },
       {
-        title: 'Część 2 – Zadanie uwagi (T1)',
+        title: 'Część 2 — po przerwie (T1)',
         subtitle: 'Zeskanuj po przerwie (na sygnał prowadzącego)',
         url: links.t1Url,
         pngName: 'qr-czesc-2-t1.png'
@@ -492,7 +400,7 @@ export function renderCreator({ app, config, onNavigate }) {
       const btnProj = document.createElement('button');
       btnProj.type = 'button';
       btnProj.className = 'btn-sm btn-step';
-      btnProj.textContent = 'Powiększ na rzutnik';
+      btnProj.textContent = 'Rzutnik';
       btnProj.addEventListener('click', () => openProjectorModal(qd.title, qd.url, qd.subtitle));
 
       const btnPng = document.createElement('button');
@@ -501,8 +409,19 @@ export function renderCreator({ app, config, onNavigate }) {
       btnPng.textContent = 'Pobierz PNG';
       btnPng.addEventListener('click', () => downloadQrAsPng(qd.url, qd.pngName));
 
+      const btnCopy = document.createElement('button');
+      btnCopy.type = 'button';
+      btnCopy.className = 'btn-sm btn-logout';
+      btnCopy.textContent = 'Kopiuj link';
+      btnCopy.addEventListener('click', async () => {
+        const ok = await copyString(qd.url);
+        btnCopy.textContent = ok ? 'Skopiowano ✓' : 'Błąd kopiowania';
+        setTimeout(() => { btnCopy.textContent = 'Kopiuj link'; }, 1800);
+      });
+
       actions.appendChild(btnProj);
       actions.appendChild(btnPng);
+      actions.appendChild(btnCopy);
 
       card.appendChild(h3);
       card.appendChild(sub);
@@ -511,48 +430,186 @@ export function renderCreator({ app, config, onNavigate }) {
       qrGrid.appendChild(card);
     }
 
+    // Osobny boks wyłącznie dla prowadzącego (Panel wyników — bez QR)
+    const adminCard = document.createElement('div');
+    adminCard.className = 'creator-link-card is-admin mt-16';
+
+    const top = document.createElement('div');
+    top.className = 'creator-link-top';
+    const strong = document.createElement('strong');
+    strong.textContent = 'Panel wyników — wyłącznie na Twój laptop';
+    const badge = document.createElement('span');
+    badge.className = 'creator-badge-warn';
+    badge.textContent = 'Bez QR · hasło z START!B2';
+    top.appendChild(strong);
+    top.appendChild(badge);
+
+    const hint = document.createElement('p');
+    hint.className = 'small-note mb-8';
+    hint.textContent = 'Zapisz ten adres w zakładce przeglądarki lub skopiuj do notatki — nie pokazuj go studentom.';
+
+    const urlBox = document.createElement('div');
+    urlBox.className = 'creator-url-row';
+
+    const inp = document.createElement('input');
+    inp.id = 'cr-panel-url';
+    inp.type = 'text';
+    inp.readOnly = true;
+    inp.className = 'creator-url-out';
+    inp.value = links.resultsUrl;
+    inp.setAttribute('aria-label', 'Link do Panelu wyników');
+
+    const btnCopyAdmin = document.createElement('button');
+    btnCopyAdmin.type = 'button';
+    btnCopyAdmin.className = 'btn-sm';
+    btnCopyAdmin.textContent = 'Kopiuj';
+    btnCopyAdmin.addEventListener('click', async () => {
+      const ok = await copyString(links.resultsUrl);
+      btnCopyAdmin.textContent = ok ? 'Skopiowano ✓' : 'Zaznacz ręcznie';
+      setTimeout(() => { btnCopyAdmin.textContent = 'Kopiuj'; }, 1800);
+    });
+
+    const openAdmin = document.createElement('a');
+    openAdmin.href = links.resultsUrl;
+    openAdmin.target = '_blank';
+    openAdmin.rel = 'noopener noreferrer';
+    openAdmin.className = 'btn-sm btn-step';
+    openAdmin.textContent = 'Otwórz panel';
+
+    urlBox.appendChild(inp);
+    urlBox.appendChild(btnCopyAdmin);
+    urlBox.appendChild(openAdmin);
+
+    adminCard.appendChild(top);
+    adminCard.appendChild(hint);
+    adminCard.appendChild(urlBox);
+    adminSlot.appendChild(adminCard);
+
     outputSec.classList.remove('hidden');
     outputSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  btnGen.addEventListener('click', () => {
+  function renderHealthDiagnosticError(execUrl, errMsg, fallbackLinks) {
+    healthBox.replaceChildren();
+    healthBox.className = 'alert err mt-12';
+
+    const title = document.createElement('strong');
+    title.textContent = 'Nie udało się połączyć z Twoim Arkuszem — sprawdź 3 rzeczy:';
+    healthBox.appendChild(title);
+
+    const ul = document.createElement('ul');
+    ul.className = 'creator-checklist';
+    const checks = [
+      'W Apps Script → Wdróż → Zarządzaj wdrożeniami ustaw: „Wykonaj jako: Ja” oraz „Kto ma dostęp: Każdy”.',
+      'Konta uczelniane Google Workspace często blokują dostęp „Każdy” — przetestuj na prywatnym koncie Google.',
+      'Jeśli używasz blokera (np. Brave Shields / uBlock), wyłącz go na chwilę lub kliknij test w nowej karcie poniżej.'
+    ];
+    for (const c of checks) {
+      const li = document.createElement('li');
+      li.textContent = c;
+      ul.appendChild(li);
+    }
+    healthBox.appendChild(ul);
+
+    const detail = document.createElement('p');
+    detail.className = 'small-note mt-6 mb-8';
+    detail.textContent = `Szczegół techniczny: ${errMsg}`;
+    healthBox.appendChild(detail);
+
+    const row = document.createElement('div');
+    row.className = 'creator-actions-row';
+
+    const sep = execUrl.includes('?') ? '&' : '?';
+    const testLink = document.createElement('a');
+    testLink.href = execUrl + sep + 'action=health';
+    testLink.target = '_blank';
+    testLink.rel = 'noopener noreferrer';
+    testLink.className = 'btn-sm btn-step inline-btn';
+    testLink.textContent = 'Sprawdź w nowej karcie →';
+
+    const btnForce = document.createElement('button');
+    btnForce.id = 'cr-btn-force-qr';
+    btnForce.type = 'button';
+    btnForce.className = 'btn-sm btn-logout';
+    btnForce.textContent = 'Wygeneruj kody QR mimo błędu';
+    btnForce.addEventListener('click', () => {
+      renderGeneratedOutputs(
+        fallbackLinks,
+        'Uwaga: połączenie z Arkuszem Google NIE zostało zweryfikowane. Przed zajęciami koniecznie zeskanuj kod QR na własnym telefonie i upewnij się, że odpowiedź zapisuje się w Arkuszu.'
+      );
+    });
+
+    row.appendChild(testLink);
+    row.appendChild(btnForce);
+    healthBox.appendChild(row);
+  }
+
+  function renderHealthSuccess(data, links) {
+    healthBox.replaceChildren();
+    const versionOk = data && data.ok === true && data.api_version === 2 && data.app_id === 'uwaga-v2';
+    const keyOk = Boolean(data && data.admin_key_configured);
+    const accepting = data && data.accepting_responses !== false;
+
+    healthBox.className = versionOk && keyOk ? 'alert ok mt-12' : 'alert warn mt-12';
+
+    const heading = document.createElement('strong');
+    heading.textContent = versionOk
+      ? (keyOk ? 'Połączenie poprawne — kody QR są gotowe poniżej ✓' : 'Połączenie działa, ale dokończ ustawienie hasła w START!B2:')
+      : 'Połączono, ale skrypt nie zwraca oczekiwanej wersji backendu (v2).';
+    healthBox.appendChild(heading);
+
+    const ul = document.createElement('ul');
+    ul.className = 'creator-checklist';
+    const items = [
+      keyOk
+        ? 'Hasło panelu (START!B2): zapisane i automatycznie ukryte ✓'
+        : (data && data.admin_key_error === 'WEAK_ADMIN_KEY'
+          ? 'Hasło w START!B2 jest za krótkie lub domyślne — wpisz min. 8 znaków i kliknij ponownie.'
+          : 'Brak hasła w START!B2 — wpisz hasło (min. 8 znaków) w żółtą komórkę na zakładce START.'),
+      `Zapis odpowiedzi: ${accepting ? 'OTWARTY ✓' : 'ZAMKNIĘTY (otwórz go w Panelu wyników przed zajęciami)'}`
+    ];
+    for (const txt of items) {
+      const li = document.createElement('li');
+      li.textContent = txt;
+      ul.appendChild(li);
+    }
+    healthBox.appendChild(ul);
+
+    let warnBanner = '';
+    if (!versionOk) {
+      warnBanner = 'Uwaga: skrypt pod podanym adresem nie zwrócił oczekiwanej wersji v2 — upewnij się, że wkleiłeś/aś aktualny plik Code.gs przed użyciem kodów QR.';
+    } else if (!keyOk) {
+      warnBanner = 'Uwaga: nie wykryto poprawnego hasła w START!B2. Wpisz hasło (min. 8 znaków) w Arkuszu przed zajęciami, aby móc zalogować się do Panelu wyników.';
+    } else if (!accepting) {
+      warnBanner = 'Uwaga: zapis odpowiedzi jest obecnie ZAMKNIĘTY — otwórz go przyciskiem w Panelu wyników przed startem zajęć.';
+    }
+    renderGeneratedOutputs(links, warnBanner);
+  }
+
+  btnRun.addEventListener('click', async () => {
     clearErrors();
     outputSec.classList.add('hidden');
 
-    const parsedExec = parseInstructorWebAppUrl(execInput.value);
-    if (!parsedExec.ok) {
-      execErrEl.textContent = URL_ERROR_TEXT[parsedExec.errorCode] || URL_ERROR_TEXT.INVALID_EXEC_URL;
-      execErrEl.classList.remove('hidden');
-      return;
-    }
+    const validated = validateInputs();
+    if (!validated) return;
 
-    // Strażnik bazowego URL Blind Runnera: blokada pustego adresu i placeholderów!
-    const baseCheck = validateBlindRunnerBaseUrl(baseInput.value);
-    if (!baseCheck.ok) {
-      baseWarnEl.textContent = BASE_ERROR_TEXT[baseCheck.errorCode] || BASE_ERROR_TEXT.INVALID_BASE_URL;
-      baseWarnEl.classList.remove('hidden');
-      baseInput.focus();
-      return;
-    }
+    btnRun.disabled = true;
+    btnRun.textContent = 'Sprawdzam połączenie…';
+    healthBox.className = 'alert info mt-12';
+    healthBox.textContent = 'Łączę się z Twoim skryptem Google Apps Script…';
 
-    const sid = sessInput.value.trim();
-    if (sid && !isValidSessionId(sid)) {
-      sessErrEl.textContent = 'Nieprawidłowy identyfikator sesji (użyj 1–32 znaków: litery ASCII, cyfry, - lub _, bez znaku - na początku).';
-      sessErrEl.classList.remove('hidden');
-      return;
+    try {
+      const data = await checkBackendHealth(validated.parsedExec.execUrl);
+      renderHealthSuccess(data, validated.links);
+    } catch (err) {
+      renderHealthDiagnosticError(
+        validated.parsedExec.execUrl,
+        err ? err.message : 'TypeError: Failed to fetch',
+        validated.links
+      );
+    } finally {
+      btnRun.disabled = false;
+      btnRun.textContent = 'Sprawdź połączenie i wygeneruj kody QR';
     }
-
-    const links = buildSessionLinks({
-      blindRunnerBaseUrl: baseCheck.normalizedUrl,
-      scriptId: parsedExec.scriptId,
-      sessionId: sid
-    });
-    if (!links.ok) {
-      baseWarnEl.textContent = BASE_ERROR_TEXT[links.errorCode] || 'Nie udało się zbudować linków sesji.';
-      baseWarnEl.classList.remove('hidden');
-      return;
-    }
-
-    renderGeneratedOutputs(links);
   });
 }

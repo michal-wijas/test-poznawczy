@@ -2,7 +2,7 @@
 
 > **Language:** English | [Polski (`README.pl.md`)](./README.pl.md)
 > **Live Interactive Demo (GitHub Pages):** https://michal-wijas.github.io/test-poznawczy/
-> **Instructor Guide (2-page A4 PDF, Polish):** [docs/przewodnik-prowadzacego.pdf](./docs/przewodnik-prowadzacego.pdf)
+> **Instructor Guide (3-page A4 PDF, Polish):** [docs/przewodnik-prowadzacego.pdf](./docs/przewodnik-prowadzacego.pdf)
 
 [![Code License: MIT](https://img.shields.io/badge/Code_License-MIT-blue.svg)](./LICENSE)
 [![Docs License: CC BY 4.0](https://img.shields.io/badge/Docs_License-CC_BY_4.0-lightgrey.svg)](./LICENSE)

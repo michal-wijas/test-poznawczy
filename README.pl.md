@@ -2,7 +2,7 @@
 
 > **Język dokumentacji:** Polski | [English (`README.md`)](./README.md)
 > **Interaktywne Demo na żywo (GitHub Pages):** https://michal-wijas.github.io/test-poznawczy/
-> **Przewodnik dla prowadzącego (PDF, 2 strony A4):** [docs/przewodnik-prowadzacego.pdf](./docs/przewodnik-prowadzacego.pdf)
+> **Przewodnik dla prowadzącego (PDF, 3 strony A4):** [docs/przewodnik-prowadzacego.pdf](./docs/przewodnik-prowadzacego.pdf)
 
 [![Licencja kodu: MIT](https://img.shields.io/badge/Licencja_kodu-MIT-blue.svg)](./LICENSE)
 [![Licencja dokumentacji: CC BY 4.0](https://img.shields.io/badge/Licencja_dokumentacji-CC_BY_4.0-lightgrey.svg)](./LICENSE)
@@ -95,7 +95,7 @@ python -m http.server 8080
 # Otwórz http://localhost:8080/ (Kreator Sesji Live: http://localhost:8080/?etap=kreator)
 ```
 
-Pełna instrukcja wdrożenia w ścieżce **B++** ([utwórz własną kopię szablonu Arkusza `/copy` →](https://docs.google.com/spreadsheets/d/14MLuono7_JqsfoJlmqEnSrPRY4soC9F5rvU93wH19dw/copy) + hasło w `START!B2` + [Kreator Sesji Live `?etap=kreator` →](https://michal-wijas.github.io/test-poznawczy/?etap=kreator), bez konta GitHub) znajduje się na Stronie 2 [docs/przewodnik-prowadzacego.pdf](./docs/przewodnik-prowadzacego.pdf).
+Pełna instrukcja wdrożenia w ścieżce **B++** ([utwórz własną kopię szablonu Arkusza `/copy` →](https://docs.google.com/spreadsheets/d/14MLuono7_JqsfoJlmqEnSrPRY4soC9F5rvU93wH19dw/copy) + hasło w `START!B2` + [Kreator Sesji Live `?etap=kreator` →](https://michal-wijas.github.io/test-poznawczy/?etap=kreator), bez konta GitHub) znajduje się na Stronie 1 [docs/przewodnik-prowadzacego.pdf](./docs/przewodnik-prowadzacego.pdf).
 
 ### Opcja Self-Hosting / Zero-Trust (własny serwer uczelniany lub fork GitHub Pages)
 Instytucje wymagające zerowej zależności od wspólnego Blind Runnera mogą w 2 minuty zbudować katalog `dist/blind-runner/` (`node scripts/build-blind-runner.mjs`) i wdrożyć go na własnym Cloudflare Pages / serwerze uczelnianym (instrukcja: [docs/cloudflare-pages-setup.md](./docs/cloudflare-pages-setup.md)) albo zrobić fork tego repozytorium na GitHub Pages i wpisać `mode: 'live'` + własny `apiUrl` w `config.js`.

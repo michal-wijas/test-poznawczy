@@ -49,7 +49,7 @@ export function renderMethodology({ app, config, onNavigate }) {
           Otwarte narzędzie dydaktyczne do przeprowadzania na żywo (na smartfonach uczestników) demonstracji wpływu manipulacji oczekiwaniami (efektu placebo kofeiny) na subiektywne poczucie pobudzenia w zestawieniu z behawioralnym wykonaniem zmodyfikowanego zadania Flankera.
         </p>
         <div class="method-actions">
-          <a href="./docs/przewodnik-prowadzacego.pdf" target="_blank" rel="noopener noreferrer" class="btn">Pobierz przewodnik dla prowadzącego (PDF, 2 str. A4)</a>
+          <a href="./docs/przewodnik-prowadzacego.pdf" target="_blank" rel="noopener noreferrer" class="btn">Pobierz przewodnik dla prowadzącego (PDF, 3 str. A4)</a>
           <button id="m-go-creator" type="button" class="opt-btn">Kreator Sesji Live (QR)</button>
           <button id="m-go-dash" type="button" class="opt-btn">Otwórz panel wyników (Demo)</button>
           <button id="m-go-part" type="button" class="opt-btn">Przejdź jak uczestnik</button>
@@ -142,7 +142,7 @@ export function renderMethodology({ app, config, onNavigate }) {
       <section class="method-section">
         <h2>4. Jak wdrożyć na własnych zajęciach (Tryb Live — B++ bez GitHuba)</h2>
         <p>
-          W architekturze <strong>B++</strong> prowadzący nie potrzebuje konta na GitHubie: kopiuje wzorcowy Arkusz Google (<code>/copy</code> z gotowym <code>Code.gs</code> i dyrektywą <code>@OnlyCurrentDoc</code>), wpisuje jednorazowe hasło w <code>START!B2</code>, wdraża Web App (<em>Wykonaj jako: Ja</em>, <em>Kto ma dostęp: Każdy</em> — bez klikania „Udostępnij”!) i wkleja adres <code>/exec</code> do <strong>Kreatora Sesji Live</strong> (<code>?etap=kreator</code>), który sprawdza połączenie i generuje lokalne kody QR wskazujące na neutralny <strong>Blind Runner</strong> (<code>/uwaga/v2/?etap=t0#s=&lt;SCRIPT_ID&gt;</code>). Dla uczelni wymagających pełnego self-hostingu nadal dostępna jest opcja własnego forka (szczegóły w <code>README.md</code>). Pełna instrukcja mieści się w <strong>2-stronicowym przewodniku PDF</strong>.
+          W architekturze <strong>B++</strong> prowadzący nie potrzebuje konta na GitHubie: kopiuje wzorcowy Arkusz Google (<code>/copy</code> z gotowym <code>Code.gs</code> i dyrektywą <code>@OnlyCurrentDoc</code>), wpisuje jednorazowe hasło w <code>START!B2</code>, wdraża Web App (<em>Wykonaj jako: Ja</em>, <em>Kto ma dostęp: Każdy</em> — bez klikania „Udostępnij”!) i wkleja adres <code>/exec</code> do <strong>Kreatora Sesji Live</strong> (<code>?etap=kreator</code>), który sprawdza połączenie i generuje lokalne kody QR wskazujące na neutralny <strong>Blind Runner</strong> (<code>/uwaga/v2/?etap=t0#s=&lt;SCRIPT_ID&gt;</code>). Dla uczelni wymagających pełnego self-hostingu nadal dostępna jest opcja własnego forka (szczegóły w <code>README.md</code>). Pełna instrukcja mieści się w <strong>3-stronicowym przewodniku PDF</strong>.
         </p>
       </section>
 

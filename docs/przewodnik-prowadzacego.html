@@ -2,343 +2,507 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <title>Przewodnik dla prowadzącego – Stymulanty a funkcje poznawcze (v2 · Faza 0)</title>
+  <title>Przewodnik dla prowadzącego – Stymulanty a funkcje poznawcze</title>
   <style>
     @page {
       size: A4 portrait;
-      margin: 8.5mm 10.5mm;
+      margin: 14mm 15mm;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: #0f172a;
-      font-size: 8.75pt;
-      line-height: 1.31;
+      font-size: 9.8pt;
+      line-height: 1.44;
       background: #fff;
     }
-    .page { width: 100%; }
+    .page {
+      width: 100%;
+    }
     .page-break {
       page-break-before: always;
       break-before: page;
     }
-    header {
-      border-bottom: 2px solid #2563eb;
-      padding-bottom: 4px;
-      margin-bottom: 6px;
+
+    /* Editorial page header */
+    .doc-header {
+      border-bottom: 1.8px solid #1e3a8a;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      gap: 10px;
+      gap: 14px;
     }
-    header h1 {
+    .doc-kicker {
+      font-size: 7.8pt;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #1e3a8a;
+      margin-bottom: 3px;
+    }
+    .doc-header h1 {
       margin: 0;
-      font-size: 13pt;
-      line-height: 1.15;
+      font-size: 16pt;
+      line-height: 1.18;
       color: #0f172a;
+      letter-spacing: -0.01em;
     }
-    .subtitle {
-      font-size: 8.3pt;
+    .doc-sub {
+      font-size: 9pt;
       color: #475569;
-      margin-top: 2px;
+      margin-top: 3px;
     }
-    .meta {
-      font-size: 7.7pt;
-      color: #475569;
+    .doc-meta {
+      font-size: 8pt;
+      color: #64748b;
       text-align: right;
       white-space: nowrap;
-      line-height: 1.25;
+      line-height: 1.35;
     }
+
     h2 {
-      font-size: 9.7pt;
+      font-size: 11pt;
       color: #1e3a8a;
-      margin: 6px 0 3px;
-      border-left: 3px solid #2563eb;
-      padding-left: 6px;
-      line-height: 1.2;
+      margin: 14px 0 7px;
+      font-weight: 800;
+      letter-spacing: -0.005em;
     }
-    p { margin: 0 0 4px; }
-    ul, ol { margin: 0 0 4px; padding-left: 15px; }
-    li { margin-bottom: 2px; }
+    h2.first { margin-top: 0; }
+    p { margin: 0 0 7px; }
     code {
       font-family: ui-monospace, Consolas, monospace;
-      font-size: 8.1pt;
+      font-size: 8.8pt;
       background: #f1f5f9;
-      padding: 0.5px 3px;
+      color: #0f172a;
+      padding: 1px 4px;
       border-radius: 3px;
       white-space: nowrap;
     }
-    a { color: #1d4ed8; text-decoration: underline; }
-    table.timeline {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 3px 0 5px;
-      font-size: 8.55pt;
-      line-height: 1.27;
+    a { color: #1e3a8a; text-decoration: underline; }
+
+    /* Calm checklist */
+    ul.checklist {
+      list-style: none;
+      margin: 0 0 10px;
+      padding: 0;
     }
-    table.timeline th, table.timeline td {
+    ul.checklist li {
+      position: relative;
+      padding-left: 20px;
+      margin-bottom: 6px;
+    }
+    ul.checklist li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 3px;
+      width: 11px;
+      height: 11px;
+      border: 1.4px solid #64748b;
+      border-radius: 2.5px;
+      background: #fff;
+    }
+
+    /* Clean numbered setup steps */
+    ol.steps {
+      list-style: none;
+      counter-reset: step;
+      margin: 0 0 12px;
+      padding: 0;
+    }
+    ol.steps li {
+      counter-increment: step;
+      position: relative;
+      padding-left: 28px;
+      margin-bottom: 8px;
+    }
+    ol.steps li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 1px;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #1e3a8a;
+      color: #fff;
+      font-size: 8.5pt;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Restrained two-palette callouts (navy / neutral / warning) */
+    .callout {
+      border-radius: 6px;
+      padding: 9px 12px;
+      margin: 10px 0;
+      font-size: 9.1pt;
+      line-height: 1.42;
+      break-inside: avoid;
+    }
+    .callout.neutral {
+      background: #f8fafc;
       border: 1px solid #cbd5e1;
-      padding: 3.5px 6px;
-      text-align: left;
-      vertical-align: top;
-    }
-    table.timeline th {
-      background: #f8fafc;
-      font-weight: 700;
       color: #1e293b;
-      font-size: 8.3pt;
     }
-    .stage-col { width: 19%; white-space: nowrap; }
-    .say {
-      display: block;
-      margin-top: 2px;
-      color: #1e3a8a;
-      font-style: italic;
-    }
-    ol.questions {
-      margin: 0 0 5px;
-      padding-left: 16px;
-      font-size: 8.55pt;
-      line-height: 1.26;
-    }
-    ol.questions li { margin-bottom: 2.5px; }
-    .point { color: #334155; font-style: italic; }
-    .box {
-      border-radius: 5px;
-      padding: 5px 8px;
-      margin: 4.5px 0;
-      font-size: 8.45pt;
-      line-height: 1.28;
-    }
-    .box.planb {
-      background: #f8fafc;
-      border: 1.1px solid #94a3b8;
+    .callout.navy {
+      background: #f8fbff;
+      border: 1px solid #bfdbfe;
+      border-left: 3.5px solid #1e3a8a;
       color: #0f172a;
     }
-    .box.warn {
+    .callout.warn {
       background: #fffbeb;
-      border: 1.1px solid #f59e0b;
+      border: 1px solid #fcd34d;
+      border-left: 3.5px solid #b45309;
       color: #78350f;
     }
-    .box.alert-top {
-      background: #fef2f2;
-      border: 1.1px solid #ef4444;
-      color: #991b1b;
-      padding: 4.5px 8px;
-      margin: 3.5px 0 5px;
-      font-size: 8.45pt;
-    }
-    .box.bhp {
-      background: #fff7ed;
-      border: 1.1px solid #ea580c;
-      color: #7c2d12;
-    }
-    .box strong.title {
+    .callout-title {
       display: block;
-      margin-bottom: 2px;
-      font-size: 8.7pt;
+      font-weight: 800;
+      font-size: 9.3pt;
+      margin-bottom: 3px;
+      color: inherit;
     }
-    .box ul, .box ol { margin-bottom: 0; }
+    .callout ul.checklist { margin-bottom: 0; }
+
     .two-col {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin: 4px 0;
+      gap: 12px;
+      margin-top: 10px;
     }
-    .step-list { font-size: 8.75pt; line-height: 1.32; }
-    .step-list li { margin-bottom: 2.5px; }
-    .highlight-note {
-      background: #eff6ff;
-      border-left: 3px solid #2563eb;
-      padding: 3px 6px;
-      margin: 3px 0 1px;
+    .two-col .callout { margin: 0; }
+
+    /* Page 2: Read-aloud script */
+    .script-card {
+      background: #f8fbff;
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid #1e3a8a;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin: 8px 0 12px;
+    }
+    .script-label {
+      font-size: 7.8pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       color: #1e3a8a;
-      font-size: 8.3pt;
+      margin-bottom: 4px;
     }
-    .links-row {
+    .script-text {
+      font-size: 9.6pt;
+      line-height: 1.45;
+      color: #0f172a;
+      font-style: italic;
+      margin: 0;
+    }
+
+    /* Page 2: Scannable timeline */
+    .timeline {
+      margin: 6px 0 10px;
+    }
+    .tl-row {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 5px;
-      margin: 4px 0;
+      grid-template-columns: 82px 1fr;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid #e2e8f0;
+      break-inside: avoid;
     }
-    .link-chip {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
-      padding: 3.5px 6px;
-      font-size: 8.1pt;
+    .tl-row:last-child { border-bottom: none; }
+    .tl-time {
+      font-weight: 800;
+      font-size: 8.8pt;
+      color: #1e3a8a;
+      background: #eff6ff;
+      border-radius: 5px;
+      padding: 4px 6px;
+      text-align: center;
+      align-self: start;
       line-height: 1.25;
     }
-    .link-chip strong { display: block; color: #0f172a; }
-    footer {
-      margin-top: 5px;
-      padding-top: 4px;
-      border-top: 1px solid #cbd5e1;
-      font-size: 7.7pt;
+    .tl-body strong.stage-name {
+      display: block;
+      font-size: 9.8pt;
+      color: #0f172a;
+      margin-bottom: 2px;
+    }
+    .tl-body p {
+      margin: 0;
+      font-size: 9.3pt;
+      color: #1e293b;
+    }
+
+    /* Page 3: Discussion list */
+    .q-list {
+      list-style: none;
+      counter-reset: qnum;
+      margin: 4px 0 12px;
+      padding: 0;
+    }
+    .q-list li {
+      counter-increment: qnum;
+      position: relative;
+      padding: 6px 0 6px 26px;
+      border-bottom: 1px solid #f1f5f9;
+      break-inside: avoid;
+    }
+    .q-list li:last-child { border-bottom: none; }
+    .q-list li::before {
+      content: counter(qnum);
+      position: absolute;
+      left: 0;
+      top: 7px;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: #1e3a8a;
+      font-size: 8.5pt;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .q-ask {
+      display: block;
+      font-weight: 700;
+      color: #0f172a;
+      font-size: 9.5pt;
+      margin-bottom: 2px;
+    }
+    .q-ans {
+      display: block;
       color: #475569;
+      font-size: 9pt;
+    }
+
+    .compact-bullets {
+      margin: 0 0 10px;
+      padding-left: 17px;
+      font-size: 9.4pt;
+    }
+    .compact-bullets li { margin-bottom: 5px; }
+
+    .doc-footer {
+      margin-top: 12px;
+      padding-top: 7px;
+      border-top: 1px solid #cbd5e1;
+      font-size: 8pt;
+      color: #64748b;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
     }
-    footer.p2-footer {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 2.5px;
-    }
-    .footer-feedback { color: #0f172a; font-size: 8.1pt; }
-    .footer-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 7.6pt;
-      color: #64748b;
-    }
   </style>
 </head>
 <body>
-  <!-- STRONA 1: ŚCIĄGAWKA NA BIURKO W SALI -->
+
+  <!-- ======================================================================
+       STRONA 1: PRZYGOTOWANIE PRZED ZAJĘCIAMI (W DOMU)
+       ====================================================================== -->
   <section class="page">
-    <header>
+    <header class="doc-header">
       <div>
-        <h1>Ściągawka na biurko w sali (45–60 min)</h1>
-        <div class="subtitle">Stymulanty a funkcje poznawcze — demonstracja efektu oczekiwań (kawa bezkofeinowa) i zadania ze strzałkami</div>
+        <div class="doc-kicker">Strona 1 z 3 · Przygotowanie w domu</div>
+        <h1>Przewodnik dla prowadzącego</h1>
+        <div class="doc-sub">Stymulanty a funkcje poznawcze — demonstracja efektu oczekiwań (kawa bezkofeinowa) i zadania uwagi</div>
       </div>
-      <div class="meta">Strona 1 / 2<br>Michał Wijas · CC BY 4.0</div>
+      <div class="doc-meta">Michał Wijas<br>MIT &amp; CC BY 4.0</div>
     </header>
 
-    <div class="box bhp">
-      <strong class="title">BHP, alergeny i etyka przed startem (obowiązkowe)</strong>
-      <ul>
-        <li><strong>Skład i zakazy:</strong> podawaj <strong>wyłącznie 100% czystą, czarną kawę bezkofeinową</strong> i wodę butelkowaną. <strong>Zakaz</strong> kawy zbożowej (gluten!), wstępnego dolewania mleka/dodatków (alergeny tylko samodzielnie z oryginalnego opakowania) oraz <strong>bezwzględny zakaz</strong> suplementów, tabletek kofeinowych i energetyków.</li>
-        <li><strong>Temperatura i higiena:</strong> schłódź kawę przed rozdaniem do <strong>~60–65°C</strong> (bez wrzątku między laptopami!), używaj sztywnych kubków dwuściennych maks. do 2/3, zachowaj oryginalne opakowanie w torbie (skład w razie reakcji) i sprawdź regulamin sali. Sprawdź też regulamin wydziałowej KE dot. ćwiczeń z maskowaniem (<em>deception</em>).</li>
-      </ul>
-    </div>
+    <h2 class="first">1. Zakupy i zasady BHP (obowiązkowe przed startem)</h2>
+    <ul class="checklist">
+      <li><strong>Wyłącznie 100% czysta, czarna kawa bezkofeinowa</strong> oraz woda butelkowana. Zachowaj oryginalne opakowanie kawy w torbie (na wypadek pytania o skład) — nie stawiaj go na widoku.</li>
+      <li><strong>Bezwzględne zakazy:</strong> zero kawy zbożowej (gluten), zero wstępnego dolewania mleka lub syropów (alergeny student może dodać wyłącznie sam z oryginalnego opakowania), zero tabletek kofeinowych, suplementów i energetyków.</li>
+      <li><strong>Temperatura i higiena:</strong> schłódź kawę przed rozdaniem do <strong>~60–65°C</strong> (bez wrzątku między laptopami). Nalewaj maks. do 2/3 sztywnych kubków dwuściennych i sprawdź regulamin sali oraz wytyczne wydziałowej komisji etyki dot. ćwiczeń z maskowaniem (<em>deception</em>).</li>
+    </ul>
 
-    <h2>1. Przebieg zajęć krok po kroku</h2>
-    <table class="timeline">
-      <thead>
-        <tr>
-          <th class="stage-col">Etap</th>
-          <th>Co robisz i co mówisz sali</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Przed wejściem</strong><br>(~5 min)</td>
-          <td>Zaloguj się do panelu wyników na laptopie <strong>przy wyłączonym rzutniku</strong> (później użyj trybu pełnoekranowego <code>F11</code> — ukrywa pasek adresu). Upewnij się, że zapis jest <strong>OTWARTY</strong>, a opakowania <em>decaf</em> są schowane w torbie.</td>
-        </tr>
-        <tr>
-          <td><strong>Część 1: wykluczenia, podział i T0</strong><br>(4 min)</td>
-          <td><span class="say">Przeczytaj przed podziałem: „Udział (w napoju i w ankiecie) jest całkowicie dobrowolny i nie wpływa na ocenę ani obecność — możesz tylko obserwować. Do losowania kawy/wody zgłaszajcie się wyłącznie, jeśli pijecie kawę bez problemów. W ciąży, przy wrażliwości, nadciśnieniu, arytmii, refluksie, lekach, alergiach lub bez ochoty — po prostu nie zgłaszajcie się (można wybrać «Bez napoju» bez podawania powodu). Jeśli ktoś będzie musiał wyjść przed końcem zajęć, proszę podejść na 10 s po informację końcową.”</span>Chętni odliczają „1, 2…”, potem rzut monetą (<strong>1 = KAWA, 2 = WODA</strong>). Wszyscy wypełniają T0 z wolnymi rękami (niebiograficzny kod 3 ikon + liczba 1–99). Po T0 <strong>zamknij zapis kill-switchem</strong> na czas przerwy.</td>
-        </tr>
-        <tr>
-          <td><strong>Przerwa i napój</strong><br>(15–20 min)</td>
-          <td>Rozdaj schłodzone kubki — mów neutralnie <em>„zwykła, łagodna kawa”</em> (<strong>nie wyolbrzymiaj mocy!</strong>) i <em>„nie trzeba dopijać”</em>. <strong>Nie przekraczaj 30 min.</strong> <strong>Protokół awaryjny (nocebo):</strong> jeśli ktoś zgłosi kołatanie serca, lęk lub zawroty głowy — natychmiast przerwij jego udział i <strong>na osobności ujawnij</strong>, że kawa była bezkofeinowa.</td>
-        </tr>
-        <tr>
-          <td><strong>Część 2: zadanie</strong><br>(5 min)</td>
-          <td>Otwórz ponownie zapis kill-switchem. Studenci klikają przycisk na otwartej karcie T0 (albo skanują link T1): trening (12 prób), 45 s strzałek i skale końcowe. <span class="say">Powiedz: „Zachowajcie wynik dla siebie do omówienia.”</span> Po zakończeniu <strong>zamknij zapis</strong>.</td>
-        </tr>
-        <tr>
-          <td><strong>Debriefing i kasowanie danych</strong><br>(15 min)</td>
-          <td>Włącz rzutnik (<code>F11</code>), kliknij <strong>Odśwież</strong> i odsłaniaj wykresy (<code>→</code> / Spacja: <strong>1 → 2 → 3</strong>). Po Wykresie 3 ujawnij, że kawa była bezkofeinowa (dodaj, że <strong>decaf zawiera śladowe 2–15 mg kofeiny</strong>). <strong>BHP emocjonalne:</strong> podkreśl, że efekt placebo to zdrowy mechanizm mózgu (nie naiwność) i <strong>nie dopytuj sali</strong>, kto zaznaczył dany objaw na Wykresie 2. Dla osób, które wyszły wcześniej, wyślij krótką notatkę na Moodle/Teams po zakończeniu zajęć (lub cyklu grup). <strong>Po zajęciach (APA 8.07(c) / RODO): NIE pobieraj kopii surowego Arkusza — kliknij Wyloguj i usuń wiersze <code>t0</code>/<code>t1</code> od razu po zajęciach!</strong></td>
-        </tr>
-      </tbody>
-    </table>
-
-    <h2>2. Pytania do dyskusji po Wykresie 3</h2>
-    <p style="font-size:8.2pt;color:#334155;margin-bottom:3px"><em>O filtrze na Wykresie 3 mów neutralnie:</em> „Panel pomija wyniki z nietypowym wzorcem technicznym lub odwróceniem zasady instrukcji (częstym na małym ekranie telefonu).”</p>
-    <ol class="questions">
-      <li><strong>Czy osoby z grupy „Kawa”, które poczuły pobudzenie mimo kawy bezkofeinowej, zmyślały?</strong> <span class="point">Nie — to normalny mechanizm predykcyjny mózgu: oczekiwania modulują interpretację ciepła, smaku, zapachu i przerwy.</span></li>
-      <li><strong>Czy wynik w 45 s zadania ze strzałkami idzie w parze z samooceną sprawności?</strong> <span class="point">Oczekiwania często silniej podnoszą poczucie skuteczności niż obiektywny wynik szybkości i dokładności (dodatkowo dochodzi różny sprzęt/ekrany telefonów).</span></li>
-      <li><strong>Dlaczego grupa „Bez napoju” jest domyślnie ukryta i nie jest równoważną grupą kontrolną?</strong> <span class="point">To grupa z autoselekcją (inne nawyki, przeciwwskazania, stan wyjściowy) — właściwe porównanie to „Kawa” vs. „Woda”.</span></li>
-      <li><strong>Kto wiedział, co jest w kubkach, i jak nasz podział 1–2 z monetą różni się od badania klinicznego?</strong> <span class="point">To pojedyncze zaślepienie i przydział systematyczny — w nauce potrzeba podwójnego zaślepienia i pełnej randomizacji.</span></li>
-      <li><strong>Dlaczego wynik z jednej sali nie jest dowodem naukowym — niezależnie od układu słupków?</strong> <span class="point">Małe n oznacza duży błąd losowy i niską moc statystyczną, skale 1–10 są dydaktyczne ad hoc, a czas wchłaniania i urządzenia są niejednorodne.</span></li>
+    <h2>2. Jednorazowa konfiguracja (~5 min, bez konta na GitHubie)</h2>
+    <ol class="steps">
+      <li>Otwórz Kreator QR pod adresem <code>michal-wijas.github.io/test-poznawczy/?etap=kreator</code> i kliknij <strong>Utwórz kopię Arkusza Google</strong>. Powstanie Twoja prywatna kopia z gotowym skryptem (widzącym wyłącznie ten jeden Arkusz).</li>
+      <li>Na zakładce <code>START</code> wpisz w żółtą komórkę <code>B2</code> jednorazowe hasło do panelu wyników (<strong>min. 8 znaków</strong> — nie używaj hasła do poczty ani USOS). Przy pierwszym sprawdzeniu połączenia skrypt sam zapisze skrót hasła i nadpisze komórkę napisem <em>„✓ Hasło zapisane i ukryte”</em>.</li>
+      <li>Kliknij <strong>Rozszerzenia → Apps Script</strong>, a następnie w prawym górnym rogu <strong>Wdróż → Nowe wdrożenie</strong>. Wybierz typ <strong>Aplikacja internetowa</strong>, ustaw <em>Wykonaj jako:</em> <strong>Ja</strong> oraz <em>Kto ma dostęp:</em> <strong>Każdy</strong>, kliknij <strong>Wdróż</strong> i skopiuj adres kończący się na <code>/exec</code> (nie <code>/dev</code>).</li>
+      <li>Wklej adres <code>/exec</code> w Kreatorze QR i kliknij <strong>Sprawdź połączenie i wygeneruj kody QR</strong>. Wydrukuj lub zapisz 2 karty QR dla studentów (Część 1 i Część 2), a osobny link do <strong>Panelu wyników</strong> zapisz wyłącznie dla siebie na laptopie.</li>
     </ol>
 
     <div class="two-col">
-      <div class="box planb">
-        <strong class="title">Wyszło płasko albo Woda &gt; Kawa? To złoto dydaktyczne!</strong>
-        Przy <code>n = 8–10</code> na grupę wynik płaski lub odwrotny zdarza się regularnie przez zmienność próbkową — wykorzystaj to jako świetną lekcję o błędzie losowym, mocy statystycznej i kryzysie replikacji.
+      <div class="callout warn">
+        <span class="callout-title">Prywatność, IOD i zakaz „Udostępnij”</span>
+        <strong>Nie klikaj niebieskiego przycisku „Udostępnij” na Arkuszu!</strong> Arkusz pozostaje prywatny — dostęp „Każdy” ustawiasz wyłącznie w oknie <em>Apps Script → Wdróż</em>.<br><br>
+        Najpierw sprawdź politykę swojej uczelni / IOD (w środowiskach restrykcyjnych docelowo zalecany jest wydziałowy JATOS lub MindProbe na serwerach UE). Konta uczelniane Google Workspace często blokują dostęp „Każdy”; prywatny <code>@gmail.com</code> stosuj wyłącznie dydaktycznie i <strong>usuń wiersze <code>t0</code>/<code>t1</code> od razu po zajęciach</strong>.
       </div>
-      <div class="box planb">
-        <strong class="title">Plan B — awarie na sali</strong>
-        <ul>
-          <li><strong>Spam/trolling w T1?</strong> Włącz <em>Tylko sparowane T0+T1</em> (przy zamkniętym T0 śmieciowe T1 znikają).</li>
-          <li><strong>Padło Wi-Fi?</strong> Przełącz na LTE/5G; w ostateczności pokaż Demo. <strong>Brak Wody?</strong> Panel przełączy na <em>Bez napoju</em>.</li>
-        </ul>
+      <div class="callout neutral">
+        <span class="callout-title">Pierwsza autoryzacja: ekran ostrzeżenia Google</span>
+        Ponieważ uruchamiasz skrypt na własnej kopii Arkusza, Google pokaże jednorazowy ekran <em>„Google nie zweryfikował tej aplikacji”</em>. Przejdziesz go w 2 krokach:<br><br>
+        <strong>1.</strong> Nie klikaj „Wróć do bezpieczeństwa” → kliknij <strong>Zaawansowane</strong> (<em>Advanced</em>) w lewym dolnym rogu.<br>
+        <strong>2.</strong> Kliknij <strong>Przejdź do aplikacji (niebezpiecznie)</strong> → sprawdź ograniczony dostęp wyłącznie do tego arkusza → kliknij <strong>Zezwól</strong>.<br><br>
+        <em>Reset hasła lub blokady po 8 błędnych logowaniach:</em> wpisz nowe hasło (min. 8 znaków) w <code>START!B2</code>.
       </div>
     </div>
 
-    <footer>
-      <span>Wersja Demo i pełna metodologia: michal-wijas.github.io/test-poznawczy</span>
-      <span>MIT (kod) · CC BY 4.0 (materiały)</span>
+    <div class="callout navy">
+      <span class="callout-title">Próba generalna przed pierwszymi zajęciami (~1 min)</span>
+      Zeskanuj oba kody QR własnym telefonem (wpisz testowy kod 3 ikon + liczbę), zaloguj się na laptopie do Panelu wyników, sprawdź przełącznik zamykania zapisu oraz przycisk <strong>Wyloguj</strong>, a potem usuń wiersz testowy z zakładek <code>t0</code> i <code>t1</code>.
+    </div>
+
+    <footer class="doc-footer">
+      <span>Kreator QR i pełna metodologia: michal-wijas.github.io/test-poznawczy</span>
+      <span>Strona 1 z 3</span>
     </footer>
   </section>
 
-  <!-- STRONA 2: JEDNORAZOWA KONFIGURACJA (B++ BEZ GITHUBA) -->
+  <!-- ======================================================================
+       STRONA 2: ŚCIĄGAWKA NA BIURKO W SALI (45–60 MIN)
+       ====================================================================== -->
   <section class="page page-break">
-    <header>
+    <header class="doc-header">
       <div>
-        <h1>Jednorazowa konfiguracja (~5 min, bez konta na GitHubie)</h1>
-        <div class="subtitle">Wszystko zrobisz w przeglądarce — skrypt widzi wyłącznie Twój jeden Arkusz (<code>@OnlyCurrentDoc</code>)</div>
+        <div class="doc-kicker">Strona 2 z 3 · Ściągawka na biurko w sali (45–60 min)</div>
+        <h1>Przebieg zajęć krok po kroku</h1>
+        <div class="doc-sub">Połóż tę kartkę obok laptopa — zawiera gotowy skrypt do przeczytania i czasy poszczególnych etapów</div>
       </div>
-      <div class="meta">Strona 2 / 2<br>Michał Wijas · CC BY 4.0</div>
+      <div class="doc-meta">Wersja na salę<br>F11 = pełny ekran</div>
     </header>
 
-    <h2>Krok A — Własna kopia Arkusza Google i hasło (~3 min)</h2>
-    <div class="box alert-top">
-      <strong>Zasady IOD i konto:</strong> najpierw sprawdź politykę swojej uczelni / IOD (dla środowisk restrykcyjnych docelowo zalecany jest wydziałowy JATOS lub MindProbe na serwerach UE). Jeśli używasz prywatnego <code>@gmail.com</code> (konta uczelniane Workspace często blokują dostęp „Każdy”), stosuj je wyłącznie w trybie dydaktycznym bez danych biograficznych i <strong>usuń wiersze <code>t0</code>/<code>t1</code> natychmiast po zajęciach</strong>.
+    <div class="callout neutral">
+      <span class="callout-title">5 minut przed wejściem studentów</span>
+      Zaloguj się do Panelu wyników przy <strong>wyłączonym rzutniku</strong> (później włącz tryb pełnoekranowy <code>F11</code> — ukrywa pasek adresu). Sprawdź, że zapis odpowiedzi jest <strong>OTWARTY</strong>, a opakowania kawy bezkofeinowej są schowane w torbie.
     </div>
-    <ol class="step-list">
-      <li>Otwórz stronę projektu <code>michal-wijas.github.io/test-poznawczy/?etap=kreator</code> i kliknij <strong>Utwórz kopię Arkusza Google (<code>/copy</code>)</strong> (tworzysz prywatną kopię z gotowym skryptem <code>Code.gs</code> z dyrektywą <code>/** @OnlyCurrentDoc */</code> oraz zakładką <code>START</code>).</li>
-      <li>Na zakładce <code>START</code> wpisz w żółtą komórkę <code>B2</code> (format <em>Zwykły tekst</em>) jednorazowe hasło do panelu (<strong>min. 8 znaków</strong> — NIE używaj hasła do Gmaila/USOS!). Zakładki <code>t0</code> i <code>t1</code> powstaną same.
-        <div class="highlight-note"><strong>Auto-ukrywanie hasła:</strong> przy pierwszym sprawdzeniu połączenia skrypt zapisze skrót SHA-256 i nadpisze <code>START!B2</code> tekstem <em>„✓ Hasło zapisane i ukryte”</em>. Aby zresetować hasło (lub zdjąć blokadę po 8 błędnych próbach), wpisz nowe hasło (min. 8 znaków) w <code>START!B2</code>.</div>
-      </li>
-      <li>Kliknij <strong>Rozszerzenia → Apps Script</strong> → w prawym górnym rogu <strong>Wdróż → Nowe wdrożenie</strong> → typ <strong>Aplikacja internetowa</strong> → <em>Wykonaj jako:</em> <strong>Ja</strong> → <em>Kto ma dostęp:</em> <strong>Każdy</strong> → <strong>Wdróż</strong> i skopiuj adres kończący się na <code>/exec</code> (nie <code>/dev</code>!).
-        <div class="box alert-top" style="margin:3px 0 1px">
-          <strong>⛔ NIE KLIKAJ NIEBIESKIEGO PRZYCISKU „UDOSTĘPNIJ” (SHARE) NA ARKUSZU!</strong> Twój Arkusz Google musi pozostać prywatny — opcję „Każdy” ustawiasz wyłącznie w oknie <em>Apps Script → Wdróż</em>.
+
+    <div class="script-card">
+      <div class="script-label">Przeczytaj na głos przed podziałem na grupy</div>
+      <p class="script-text">
+        „Udział w napoju i w ankiecie jest całkowicie dobrowolny i nie wpływa na ocenę ani obecność — możesz po prostu obserwować. Do losowania kawy lub wody zgłaszajcie się wyłącznie, jeśli pijecie kawę bez problemów. W ciąży, przy wrażliwości, nadciśnieniu, arytmii, refluksie, lekach, alergiach lub bez ochoty — po prostu nie zgłaszajcie się (można wybrać opcję «Bez napoju» bez podawania powodu). Jeśli ktoś będzie musiał wyjść przed końcem zajęć, proszę podejść do mnie na 10 sekund po informację końcową.”
+      </p>
+    </div>
+
+    <div class="timeline">
+      <div class="tl-row">
+        <div class="tl-time">0–5 min</div>
+        <div class="tl-body">
+          <strong class="stage-name">Część 1 — podział na grupy i pomiar bazowy (T0)</strong>
+          <p>Chętni do losowania odliczają <em>„1, 2…”</em>, potem rzut monetą (<strong>1 = Kawa, 2 = Woda</strong>). Wszyscy z wolnymi rękami skanują kod QR <strong>Części 1</strong> (kod uczestnika to 3 wybrane ikony + liczba 1–99). Gdy sala skończy, <strong>zamknij zapis</strong> w Panelu wyników na czas przerwy.</p>
         </div>
-      </li>
-    </ol>
+      </div>
 
-    <div class="box warn">
-      <strong class="title">Pierwsza autoryzacja: ekran „Google nie zweryfikował tej aplikacji”</strong>
-      <p>Uruchamiasz skrypt na własnej kopii Arkusza. Dzięki <code>@OnlyCurrentDoc</code> okno zapyta wyłącznie o dostęp do <em>bieżącego arkusza</em> (możesz przeczytać cały kod w 60 s). Przejdź w 2 krokach:</p>
-      <ol>
-        <li><strong>Nie klikaj</strong> „Wróć do bezpieczeństwa” → kliknij <strong>Zaawansowane</strong> (<em>Advanced</em>) w lewym dolnym rogu.</li>
-        <li>Kliknij <strong>Przejdź do aplikacji [Nazwa projektu] (niebezpiecznie)</strong> → sprawdź ograniczony zakres uprawnień → kliknij <strong>Zezwól</strong>.</li>
-      </ol>
+      <div class="tl-row">
+        <div class="tl-time">5–25 min</div>
+        <div class="tl-body">
+          <strong class="stage-name">Przerwa i napój (15–20 min, nie przekraczaj 30 min)</strong>
+          <p>Rozdaj schłodzone kubki. Mów całkowicie neutralnie: <em>„zwykła, łagodna kawa”</em> (<strong>nie wyolbrzymiaj jej mocy!</strong>) oraz <em>„nie trzeba dopijać do końca”</em>. W tym czasie poprowadź zwykłą część wykładu lub ćwiczeń.</p>
+        </div>
+      </div>
+
+      <div class="tl-row">
+        <div class="tl-time">25–30 min</div>
+        <div class="tl-body">
+          <strong class="stage-name">Część 2 — zadanie ze strzałkami i skale (T1)</strong>
+          <p><strong>Otwórz ponownie zapis</strong> w Panelu wyników. Studenci klikają przycisk na otwartej karcie Części 1 (lub skanują QR <strong>Części 2</strong>): 12 prób treningowych, 45 sekund zadania i krótkie skale. Powiedz: <em>„Zachowajcie swój wynik dla siebie do wspólnego omówienia.”</em> Po zakończeniu <strong>zamknij zapis</strong>.</p>
+        </div>
+      </div>
+
+      <div class="tl-row">
+        <div class="tl-time">30–45 min</div>
+        <div class="tl-body">
+          <strong class="stage-name">Prezentacja wyników i ujawnienie procedury</strong>
+          <p>Włącz rzutnik (<code>F11</code>), kliknij <strong>Odśwież</strong> i odsłaniaj wykresy po kolei klawiszem <code>→</code> lub Spacją (<strong>1 → 2 → 3</strong>). Dopiero po omówieniu Wykresu 3 ujawnij kawę bezkofeinową i przejdź do pytań ze Strony 3.</p>
+        </div>
+      </div>
     </div>
 
-    <h2>Krok B — Kreator Sesji Live: test połączenia i lokalne kody QR (~1 min)</h2>
-    <ol class="step-list">
-      <li>Wróć do <strong>Kreatora Sesji Live</strong> (<code>?etap=kreator</code>), wklej skopiowany adres <code>/exec</code> i kliknij <strong>Sprawdź połączenie</strong> (<code>?action=health</code>). Kreator zweryfikuje wersję backendu, automatycznie ukryje hasło w <code>START!B2</code> i przy błędzie sieci (<code>TypeError</code>) podpowie krok po kroku, co poprawić.</li>
-      <li>Kliknij <strong>Generuj linki i kody QR</strong> — wszystko dzieje się <strong>w 100% lokalnie w Twojej przeglądarce</strong> (adres skryptu jest zapisany wyłącznie po znaku <code>#s=</code> i nie trafia do logów serwera strony).</li>
-      <li>Pobierz lub wydrukuj (<code>A4</code>) gotowe kody QR dla <strong>Części 1 (T0)</strong> i <strong>Części 2 (T1)</strong> albo wyświetl je pełnoekranowo na rzutniku. Osobny link do <strong>Panelu wyników</strong> (<code>?etap=wyniki#s=...</code>) zachowaj wyłącznie dla siebie na laptopie.</li>
-    </ol>
-    <div class="links-row">
-      <div class="link-chip"><strong>Część 1 (T0 · QR)</strong><code>…/uwaga/v2/?etap=t0#s=…</code></div>
-      <div class="link-chip"><strong>Część 2 (T1 · QR)</strong><code>…/uwaga/v2/?etap=t1#s=…</code></div>
-      <div class="link-chip"><strong>Panel wyników (tylko Ty!)</strong><code>…/uwaga/v2/?etap=wyniki#s=…</code></div>
+    <div class="two-col">
+      <div class="callout warn">
+        <span class="callout-title">Protokół awaryjny (efekt nocebo)</span>
+        Jeśli student w trakcie przerwy zgłosi kołatanie serca, silny lęk lub zawroty głowy — <strong>natychmiast przerwij jego udział</strong> i <strong>na osobności ujawnij</strong>, że kawa była bezkofeinowa.
+      </div>
+      <div class="callout neutral">
+        <span class="callout-title">Plan B — drobne awarie na sali</span>
+        <strong>Spam w Części 2?</strong> Włącz w panelu filtr <em>Tylko sparowane T0 + T1</em>.<br>
+        <strong>Padło Wi-Fi?</strong> Udostępnij LTE/5G z telefonu (w ostateczności pokaż Demo).<br>
+        <strong>Brak osób w grupie Woda?</strong> Panel sam przełączy porównanie na <em>Bez napoju</em>.
+      </div>
     </div>
 
-    <h2>Krok C — Próba generalna i higiena po zajęciach (~1 min)</h2>
-    <ol class="step-list">
-      <li>Zeskanuj kod QR Części 1 i Części 2 <strong>na własnym telefonie</strong> (kod K5b: 3 ikony + liczba), otwórz na laptopie Panel wyników, zaloguj się hasłem z <code>START!B2</code>, sprawdź kill-switch oraz przycisk <strong>Wyloguj</strong>, a potem usuń wiersz testowy z <code>t0</code> i <code>t1</code>.</li>
-      <li><strong>Obowiązkowo po zajęciach:</strong> zamknij zapis, kliknij <strong>Wyloguj</strong> (zwłaszcza na wspólnym komputerze na katedrze!) i <strong>natychmiast usuń wszystkie wiersze danych z <code>t0</code> i <code>t1</code></strong> (zostaw wiersz 1 z nagłówkami). <em>Opcja self-hostingu (własny fork GitHub Pages) jest opisana w README repozytorium.</em></li>
-    </ol>
-
-    <footer class="p2-footer">
-      <div class="footer-feedback">
-        <strong>Zgrzyt techniczny lub niejasny krok?</strong>
-        <a href="https://forms.gle/u5rdB97vwg2FbgnL8">Zgłoś uwagę w krótkim, anonimowym formularzu (~20 s, bez konta — bez wyników psychologicznych)</a>.
-      </div>
-      <div class="footer-meta">
-        <span>Demo i Kreator: <a href="https://michal-wijas.github.io/test-poznawczy/" style="color:inherit">michal-wijas.github.io/test-poznawczy</a></span>
-        <span>Autor: Michał Wijas · Licencja: MIT &amp; CC BY 4.0</span>
-      </div>
+    <footer class="doc-footer">
+      <span>Skróty w panelu na rzutniku: → / Spacja (kolejny wykres) · ← (cofnij) · F11 (pełny ekran)</span>
+      <span>Strona 2 z 3</span>
     </footer>
   </section>
+
+  <!-- ======================================================================
+       STRONA 3: DEBRIEFING, DYSKUSJA I PO ZAJĘCIACH
+       ====================================================================== -->
+  <section class="page page-break">
+    <header class="doc-header">
+      <div>
+        <div class="doc-kicker">Strona 3 z 3 · Debriefing i zakończenie</div>
+        <h1>Omówienie wyników i sprzątanie po zajęciach</h1>
+        <div class="doc-sub">Bezpieczne ujawnienie procedury, 5 pytań do dyskusji ze studentami i obowiązkowa higiena danych</div>
+      </div>
+      <div class="doc-meta">Po Wykresie 3<br>~15 min dyskusji</div>
+    </header>
+
+    <h2 class="first">1. Jak ujawnić procedurę z klasą (BHP emocjonalne)</h2>
+    <ul class="compact-bullets">
+      <li>Po pokazaniu Wykresu 3 ujawnij, że kawa podana grupie „Kawa” była <strong>bezkofeinowa</strong> — dodaj rzetelnie, że kawa <em>decaf</em> zawiera śladowe ilości kofeiny (ok. <strong>2–15 mg</strong> w porcji).</li>
+      <li>Podkreśl, że odczucie pobudzenia mimo braku dawki kofeiny to <strong>normalny, zdrowy mechanizm predykcyjny mózgu</strong>, a nie naiwność. <strong>Nie dopytuj sali</strong>, kto zaznaczył konkretny objaw na Wykresie 2.</li>
+      <li>O filtrze jakości na Wykresie 3 mów neutralnie: <em>„Panel pomija wyniki z nietypowym wzorcem technicznym lub odwróceniem zasady instrukcji (częstym na małym ekranie telefonu).”</em></li>
+      <li><strong>Osoby, które wyszły wcześniej:</strong> wyślij krótką notatkę wyjaśniającą na Moodle lub Teams po zakończeniu zajęć (albo cyklu grup).</li>
+    </ul>
+
+    <h2>2. Pięć pytań do dyskusji po Wykresie 3</h2>
+    <ol class="q-list">
+      <li>
+        <span class="q-ask">Czy osoby z grupy „Kawa”, które poczuły pobudzenie mimo kawy bezkofeinowej, zmyślały?</span>
+        <span class="q-ans">Nie — oczekiwania silnie modulują sposób, w jaki mózg interpretuje ciepło, zapach, smak gorzkiego napoju i samą przerwę.</span>
+      </li>
+      <li>
+        <span class="q-ask">Czy wynik w 45 sekundach zadania ze strzałkami pokrywa się z samooceną sprawności?</span>
+        <span class="q-ans">Oczekiwania często mocniej podnoszą subiektywne poczucie skuteczności niż obiektywną szybkość i dokładność (wpływ ma też różny sprzęt).</span>
+      </li>
+      <li>
+        <span class="q-ask">Dlaczego grupa „Bez napoju” jest domyślnie ukryta i nie jest równoważną grupą kontrolną?</span>
+        <span class="q-ans">To grupa z autoselekcją (inne nawyki, przeciwwskazania, stan wyjściowy) — właściwe porównanie eksperymentalne to „Kawa” vs. „Woda”.</span>
+      </li>
+      <li>
+        <span class="q-ask">Kto wiedział, co jest w kubkach, i jak nasz podział „1, 2…” z monetą różni się od badania klinicznego?</span>
+        <span class="q-ans">To pojedyncze zaślepienie i przydział systematyczny — badania kliniczne wymagają podwójnego zaślepienia i pełnej randomizacji.</span>
+      </li>
+      <li>
+        <span class="q-ask">Dlaczego wynik z jednej sali nie jest dowodem naukowym — niezależnie od układu słupków?</span>
+        <span class="q-ans">Małe <code>n</code> oznacza duży błąd losowy i niską moc statystyczną, skale 1–10 są dydaktyczne ad hoc, a warunki w sali są niejednorodne.</span>
+      </li>
+    </ol>
+
+    <div class="two-col">
+      <div class="callout navy">
+        <span class="callout-title">Po zajęciach — 30 sekund (obowiązkowo)</span>
+        <ul class="checklist">
+          <li>Zamknij zapis odpowiedzi w Panelu wyników.</li>
+          <li>Kliknij <strong>Wyloguj</strong> (szczególnie na wspólnym komputerze w sali!).</li>
+          <li><strong>Nie pobieraj kopii surowego Arkusza</strong> — od razu usuń wszystkie wiersze danych z zakładek <code>t0</code> i <code>t1</code> (zostaw wiersz 1 z nagłówkami).</li>
+        </ul>
+      </div>
+      <div class="callout neutral">
+        <span class="callout-title">Wyszło płasko albo Woda &gt; Kawa?</span>
+        To świetny materiał dydaktyczny! Przy <code>n = 8–10</code> na grupę wynik płaski lub odwrotny zdarza się regularnie przez zmienność próbkową — wykorzystaj go jako bezpośrednią lekcję o błędzie losowym, mocy statystycznej i kryzysie replikacji.
+      </div>
+    </div>
+
+    <footer class="doc-footer">
+      <span>Zgrzyt techniczny? <a href="https://forms.gle/u5rdB97vwg2FbgnL8">Anonimowy formularz uwag (~20 s, bez wyników psychologicznych)</a></span>
+      <span>Strona 3 z 3 · Autor: Michał Wijas</span>
+    </footer>
+  </section>
+
 </body>
 </html>
