@@ -1,6 +1,20 @@
 // ============================================================================
 // js/stats.js — Czysta logika pomiarowa i statystyczna (bez zależności od DOM)
+// Kod niebiograficzny K5b (3 z 16 ikon + liczba 1–99), deduplikacja append-only
+// oraz 5-warstwowa kaskada ścisłego parowania 1-do-1.
 // ============================================================================
+
+export const K5B_ICON_CODES = Object.freeze([
+  'KOT', 'RAK', 'KLU', 'SLN',
+  'ROW', 'SOW', 'GOR', 'GIT',
+  'PAR', 'PAL', 'ZOL', 'LOD',
+  'ZEG', 'KRN', 'BAL', 'LIS'
+]);
+
+const K5B_ICON_SET = new Set(K5B_ICON_CODES);
+const SESSION_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/;
+const CLIENT_ID_RE = /^cid_[A-Za-z0-9_-]{8,36}$/;
+const K5B_CODE_RE = /^([A-Z]{3})-([A-Z]{3})-([A-Z]{3})-(\d{1,2})$/;
 
 export function toNum(v) {
   if (v === null || v === undefined || v === '') return NaN;
@@ -35,43 +49,79 @@ export function fmt(v, dec = 1) {
   return rounded.toFixed(dec).replace('.', ',');
 }
 
-/**
- * Normalizuje anonimowy kod SGIC (5 znaków):
- * - jawnie mapuje Ł/ł -> L przed dekompozycją NFD,
- * - usuwa polskie znaki diakrytyczne i sprowadza do wielkich liter ASCII,
- * - zachowuje zera wiodące jako tekst (np. "an057" -> "AN057").
- */
-export function normalizeSgic(raw) {
-  return String(raw ?? '')
-    .trim()
-    .replace(/ł/g, 'l')
-    .replace(/Ł/g, 'L')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 5);
+export function isValidSessionId(raw) {
+  if (raw === null || raw === undefined) return false;
+  const s = String(raw).trim();
+  return SESSION_ID_RE.test(s);
+}
+
+export function isValidClientId(raw) {
+  if (raw === null || raw === undefined) return false;
+  const s = String(raw).trim();
+  return CLIENT_ID_RE.test(s);
+}
+
+export function roundIsoToMinute(input) {
+  if (input === null || input === undefined || input === '') return '';
+  const ms = input instanceof Date ? input.getTime() : Date.parse(String(input));
+  if (!Number.isFinite(ms)) return '';
+  const d = new Date(ms);
+  d.setUTCSeconds(0, 0);
+  return d.toISOString();
 }
 
 /**
- * Sprawdza poprawność 5-znakowego kodu SGIC:
- * [2 litery ASCII][dzień 01–31][ostatnia cyfra telefonu 0–9].
+ * Waliduje liczbę całkowitą 1–99 dla kodu K5b (usuwa wiodące zera, np. "07" -> 7).
  */
-export function isValidSgic(raw) {
-  const code = normalizeSgic(raw);
-  return /^[A-Z]{2}(0[1-9]|[12][0-9]|3[01])[0-9]$/.test(code);
+export function parseK5bNumber(raw) {
+  if (raw === null || raw === undefined) return null;
+  const s = String(raw).trim();
+  if (!/^\d{1,2}$/.test(s)) return null;
+  const n = Number.parseInt(s, 10);
+  return n >= 1 && n <= 99 ? n : null;
 }
 
 /**
- * Zachowuje kod jako string bez utraty zer wiodących (wspiera SGIC 5 znaków
- * oraz wstecznie 4-cyfrowe kody numeryczne z v1, np. "0421").
+ * Buduje kanoniczny kod ASCII K5b (np. "KOT-RAK-KLU-24") z 3 różnych ikon i liczby 1–99.
  */
+export function formatK5bCode(icons, numRaw) {
+  if (!Array.isArray(icons) || icons.length !== 3) return '';
+  const norm = icons.map((c) => String(c ?? '').trim().toUpperCase());
+  if (norm.some((c) => !K5B_ICON_SET.has(c))) return '';
+  if (new Set(norm).size !== 3) return '';
+  const num = parseK5bNumber(numRaw);
+  if (num === null) return '';
+  return `${norm[0]}-${norm[1]}-${norm[2]}-${num}`;
+}
+
+/**
+ * Parsuje i kanonizuje kod K5b (np. "kot-rak-klu-07" -> "KOT-RAK-KLU-7").
+ * Zwraca obiekt z kolejnością, zbiorem ikon i liczbą lub null dla błędnego kodu.
+ */
+export function parseK5bCode(raw) {
+  if (raw === null || raw === undefined) return null;
+  const cleaned = String(raw).trim().replace(/^'/, '').toUpperCase();
+  const m = cleaned.match(K5B_CODE_RE);
+  if (!m) return null;
+  const icons = [m[1], m[2], m[3]];
+  if (icons.some((c) => !K5B_ICON_SET.has(c))) return null;
+  if (new Set(icons).size !== 3) return null;
+  const num = parseK5bNumber(m[4]);
+  if (num === null) return null;
+  const canonical = `${icons[0]}-${icons[1]}-${icons[2]}-${num}`;
+  const iconSetKey = [...icons].sort().join('-');
+  return { canonical, icons, iconSetKey, num };
+}
+
+export function isValidK5bCode(raw) {
+  return parseK5bCode(raw) !== null;
+}
+
 export function preserveCodeString(raw) {
   if (raw === null || raw === undefined) return '';
-  const trimmed = String(raw).trim().replace(/^'/, '');
-  if (!trimmed) return '';
-  if (/^\d{4}$/.test(trimmed)) return trimmed;
-  return normalizeSgic(trimmed);
+  const parsed = parseK5bCode(raw);
+  if (parsed) return parsed.canonical;
+  return String(raw).trim().replace(/^'/, '').toUpperCase();
 }
 
 export function computeArousal(row, suffix) {
@@ -189,7 +239,7 @@ export function extractSessions(t0Rows = [], t1Rows = []) {
   const set = new Set();
   [...t0Rows, ...t1Rows].forEach((r) => {
     const sid = String(r && r.session_id ? r.session_id : '').trim();
-    if (sid) set.add(sid);
+    if (sid && isValidSessionId(sid)) set.add(sid);
   });
   return Array.from(set).sort().reverse();
 }
@@ -205,8 +255,119 @@ export function parseCues(raw) {
 }
 
 /**
- * Łączy wiersze T0 i T1 (najpierw po client_id, zapasowo po kodzie SGIC),
- * wylicza diagnostykę parowania, medianę elapsed_min i statystyki wykluczeń Flankera.
+ * Filtruje wskazania `coffee_cues` wyłącznie do białej listy z konfiguracji (ochrona przed XSS/śmieciami).
+ */
+export function sanitizeCoffeeCues(raw, allowedCues) {
+  const cues = parseCues(raw);
+  if (!Array.isArray(allowedCues) || !allowedCues.length) {
+    return Array.from(new Set(cues));
+  }
+  const allowedSet = new Set(allowedCues.map((c) => String(c).trim()));
+  const out = [];
+  const seen = new Set();
+  for (const c of cues) {
+    if (allowedSet.has(c) && !seen.has(c)) {
+      seen.add(c);
+      out.push(c);
+    }
+  }
+  return out;
+}
+
+/**
+ * Deduplikacja dla trybu append-only (last-write-wins per session_id + client_id).
+ * Przy tym samym znaczniku czasu (np. ponowienie w tej samej minucie) wygrywa
+ * wiersz dopisany później (wyższy indeks). Wiersze bez client_id pozostają osobno.
+ */
+export function deduplicateRows(rows = []) {
+  const list = Array.isArray(rows) ? rows : [];
+  const bestByKey = new Map();
+  const kept = [];
+  let duplicatesDropped = 0;
+
+  for (let idx = 0; idx < list.length; idx++) {
+    const row = list[idx];
+    if (!row || typeof row !== 'object') continue;
+    const sid = String(row.session_id || '').trim();
+    const cid = String(row.client_id || '').trim();
+    if (!cid) {
+      kept.push({ row, idx });
+      continue;
+    }
+    const key = `${sid}::${cid}`;
+    const ts = Date.parse(row.server_ts || row.client_ts || '');
+    const prev = bestByKey.get(key);
+    if (!prev) {
+      const entry = { row, idx, ts };
+      bestByKey.set(key, entry);
+      kept.push(entry);
+      continue;
+    }
+    duplicatesDropped++;
+    const shouldReplace =
+      (Number.isFinite(ts) && Number.isFinite(prev.ts))
+        ? (ts > prev.ts || (ts === prev.ts && idx > prev.idx))
+        : (idx > prev.idx);
+    if (shouldReplace) {
+      prev.row = row;
+      prev.idx = idx;
+      prev.ts = ts;
+    }
+  }
+
+  kept.sort((a, b) => a.idx - b.idx);
+  return {
+    rows: kept.map((e) => e.row),
+    duplicatesDropped
+  };
+}
+
+function countSharedIcons(iconsA, iconsB) {
+  let shared = 0;
+  for (let i = 0; i < iconsA.length; i++) {
+    if (iconsB.includes(iconsA[i])) shared++;
+  }
+  return shared;
+}
+
+/**
+ * Ścisłe, wzajemnie jednoznaczne parowanie 1-do-1 (ZAKAZ zachłannego parowania).
+ * Para (u, v) zostaje zaakceptowana wyłącznie wtedy, gdy v jest jedynym kandydatem
+ * dla u ORAZ u jest jedynym kandydatem dla v w danej warstwie.
+ */
+function matchMutuallyUnique(freeT0, freeT1, predicate) {
+  const t0ToT1 = new Map();
+  const t1ToT0 = new Map();
+
+  for (const u of freeT0) {
+    for (const v of freeT1) {
+      if (predicate(u, v)) {
+        if (!t0ToT1.has(u.idx)) t0ToT1.set(u.idx, []);
+        t0ToT1.get(u.idx).push(v.idx);
+        if (!t1ToT0.has(v.idx)) t1ToT0.set(v.idx, []);
+        t1ToT0.get(v.idx).push(u.idx);
+      }
+    }
+  }
+
+  const pairs = [];
+  for (const [uIdx, vList] of t0ToT1.entries()) {
+    if (vList.length !== 1) continue;
+    const vIdx = vList[0];
+    const uList = t1ToT0.get(vIdx);
+    if (uList && uList.length === 1 && uList[0] === uIdx) {
+      pairs.push([uIdx, vIdx]);
+    }
+  }
+  return pairs;
+}
+
+const LAYER5_MAX_SUBGROUP_N = 15;
+
+/**
+ * Deduplikuje rekordy append-only, łączy T0 i T1 5-warstwową kaskadą ścisłego
+ * parowania 1-do-1 (K5b + client_id), wylicza diagnostykę parowania,
+ * medianę elapsed_min i statystyki wykluczeń Flankera.
  */
 export function pairAndAggregate(t0RowsRaw = [], t1RowsRaw = [], opts = {}) {
   const {
@@ -214,7 +375,8 @@ export function pairAndAggregate(t0RowsRaw = [], t1RowsRaw = [], opts = {}) {
     onlyPaired = false,
     filterFlanker = true,
     quality = {},
-    groupKeys = ['Kawa', 'Woda', 'Bez napoju']
+    groupKeys = ['Kawa', 'Woda', 'Bez napoju'],
+    allowedCues = null
   } = opts;
 
   const filterBySession = (rows) => {
@@ -222,67 +384,124 @@ export function pairAndAggregate(t0RowsRaw = [], t1RowsRaw = [], opts = {}) {
     return rows.filter((r) => String(r && r.session_id ? r.session_id : '').trim() === sessionId);
   };
 
-  const t0Rows = filterBySession(Array.isArray(t0RowsRaw) ? t0RowsRaw : []);
-  const t1Rows = filterBySession(Array.isArray(t1RowsRaw) ? t1RowsRaw : []);
+  const t0Dedup = deduplicateRows(filterBySession(Array.isArray(t0RowsRaw) ? t0RowsRaw : []));
+  const t1Dedup = deduplicateRows(filterBySession(Array.isArray(t1RowsRaw) ? t1RowsRaw : []));
+  const t0Rows = t0Dedup.rows;
+  const t1Rows = t1Dedup.rows;
 
-  const t0ByCid = new Map();
-  const t0ByCode = new Map();
-  t0Rows.forEach((r, idx) => {
-    const entry = { row: r, idx };
-    const cid = String(r.client_id || '').trim();
-    const code = preserveCodeString(r.code);
-    if (cid) t0ByCid.set(cid, entry);
-    if (code) {
-      if (!t0ByCode.has(code)) t0ByCode.set(code, []);
-      t0ByCode.get(code).push(entry);
-    }
+  const t0Nodes = t0Rows.map((row, idx) => ({
+    idx,
+    row,
+    cid: String(row.client_id || '').trim(),
+    group: String(row.group || '').trim(),
+    k5b: parseK5bCode(row.code)
+  }));
+
+  const t1Nodes = t1Rows.map((row, idx) => ({
+    idx,
+    row,
+    cid: String(row.client_id || '').trim(),
+    group: String(row.group || '').trim(),
+    k5b: parseK5bCode(row.code)
+  }));
+
+  // Konserwatywna liczebność podgrupy dla bramki Warstwy 5: max(n_T0, n_T1) w danej grupie
+  const t0CountByGroup = Object.create(null);
+  const t1CountByGroup = Object.create(null);
+  t0Nodes.forEach((n) => {
+    if (n.group) t0CountByGroup[n.group] = (t0CountByGroup[n.group] || 0) + 1;
   });
+  t1Nodes.forEach((n) => {
+    if (n.group) t1CountByGroup[n.group] = (t1CountByGroup[n.group] || 0) + 1;
+  });
+  const subgroupSize = (group) => Math.max(t0CountByGroup[group] || 0, t1CountByGroup[group] || 0);
 
-  // Dwuetapowe parowanie 1-do-1: najpierw dokładne dopasowania po client_id,
-  // a dopiero potem zapasowe po kodzie SGIC (bez ponownego użycia tego samego wiersza T0).
   const matchedT0Indices = new Set();
-  const matches = new Array(t1Rows.length).fill(null);
+  const matchedT1Indices = new Set();
+  const matches = new Array(t1Nodes.length).fill(null);
+  const pairedByLayer = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
 
-  t1Rows.forEach((r, i) => {
-    const cid = String(r.client_id || '').trim();
-    const byCid = cid ? t0ByCid.get(cid) || null : null;
-    if (byCid && !matchedT0Indices.has(byCid.idx)) {
-      matchedT0Indices.add(byCid.idx);
-      matches[i] = { entry: byCid, method: 'client_id' };
+  function runLayer(layerNum, method, predicate) {
+    const freeT0 = t0Nodes.filter((n) => !matchedT0Indices.has(n.idx));
+    const freeT1 = t1Nodes.filter((n) => !matchedT1Indices.has(n.idx));
+    if (!freeT0.length || !freeT1.length) return;
+    const pairs = matchMutuallyUnique(freeT0, freeT1, predicate);
+    for (const [uIdx, vIdx] of pairs) {
+      matchedT0Indices.add(uIdx);
+      matchedT1Indices.add(vIdx);
+      matches[vIdx] = { entry: t0Nodes[uIdx], layer: layerNum, method };
+      pairedByLayer[layerNum]++;
     }
-  });
+  }
 
-  t1Rows.forEach((r, i) => {
-    if (matches[i]) return;
-    const code = preserveCodeString(r.code);
-    const candidates = code ? t0ByCode.get(code) || [] : [];
-    const freeEntry = candidates.find((e) => !matchedT0Indices.has(e.idx)) || null;
-    if (freeEntry) {
-      matchedT0Indices.add(freeEntry.idx);
-      matches[i] = { entry: freeEntry, method: 'code' };
-    }
-  });
+  // Warstwa 1: dokładna kolejność 3 ikon + dokładna liczba + ten sam group
+  runLayer(1, 'k5b_exact_group', (u, v) =>
+    Boolean(u.k5b && v.k5b && u.k5b.canonical === v.k5b.canonical && u.group && u.group === v.group)
+  );
+
+  // Warstwa 2 (niesparowane): dokładny client_id + ten sam group
+  runLayer(2, 'client_id_group', (u, v) =>
+    Boolean(u.cid && u.cid === v.cid && u.group && u.group === v.group)
+  );
+
+  // Warstwa 3 (niesparowane, obsługa zmiany grupy T0->T1):
+  // 3a: dokładna kolejność 3 ikon + dokładna liczba ponad group
+  runLayer(3, 'k5b_cross_group', (u, v) =>
+    Boolean(u.k5b && v.k5b && u.k5b.canonical === v.k5b.canonical)
+  );
+  // 3b: dokładny client_id ponad group
+  runLayer(3, 'client_id_cross_group', (u, v) =>
+    Boolean(u.cid && u.cid === v.cid)
+  );
+
+  // Warstwa 4 (niesparowane): ten sam zbiór 3 ikon (bez kolejności) + dokładna liczba + ten sam group
+  runLayer(4, 'k5b_unordered_group', (u, v) =>
+    Boolean(
+      u.k5b && v.k5b &&
+      u.k5b.iconSetKey === v.k5b.iconSetKey &&
+      u.k5b.num === v.k5b.num &&
+      u.group && u.group === v.group
+    )
+  );
+
+  // Warstwa 5 (opcjonalny ratunek 1 pomyłki ikony, wyłącznie gdy w podgrupie n <= 15):
+  // 2 z 3 wspólnych ikon + DOKŁADNA liczba (zero fuzzy na liczbie!) + ten sam group
+  runLayer(5, 'k5b_2of3_group', (u, v) =>
+    Boolean(
+      u.k5b && v.k5b &&
+      u.group && u.group === v.group &&
+      subgroupSize(u.group) <= LAYER5_MAX_SUBGROUP_N &&
+      u.k5b.num === v.k5b.num &&
+      countSharedIcons(u.k5b.icons, v.k5b.icons) === 2
+    )
+  );
 
   let pairedCount = 0;
   let pairedByClientIdCount = 0;
   let pairedByCodeCount = 0;
   let groupChangedCount = 0;
 
-  const mergedAll = t1Rows.map((r, i) => {
-    const cid = String(r.client_id || '').trim();
+  const mergedAll = t1Nodes.map((node, i) => {
+    const r = node.row;
+    const cid = node.cid;
     const code = preserveCodeString(r.code);
     const mInfo = matches[i];
     const matchEntry = mInfo ? mInfo.entry : null;
     const match = matchEntry ? matchEntry.row : null;
     const pairMethod = mInfo ? mInfo.method : 'none';
+    const pairLayer = mInfo ? mInfo.layer : 0;
+
     if (matchEntry) {
       pairedCount++;
-      if (pairMethod === 'client_id') pairedByClientIdCount++;
-      else pairedByCodeCount++;
+      if (pairMethod === 'client_id_group' || pairMethod === 'client_id_cross_group') {
+        pairedByClientIdCount++;
+      } else {
+        pairedByCodeCount++;
+      }
     }
 
     const t0Group = match ? String(match.group || '').trim() : '';
-    const t1Group = String(r.group || '').trim();
+    const t1Group = node.group;
     const groupChanged = Boolean(match && t0Group && t1Group && t0Group !== t1Group);
     if (groupChanged) groupChangedCount++;
 
@@ -302,6 +521,7 @@ export function pairAndAggregate(t0RowsRaw = [], t1RowsRaw = [], opts = {}) {
       t0_group: t0Group,
       group_changed: groupChanged,
       paired: Boolean(match),
+      pair_layer: pairLayer,
       pair_method: pairMethod,
       arousal_t0: a0,
       arousal_t1: a1,
@@ -323,7 +543,7 @@ export function pairAndAggregate(t0RowsRaw = [], t1RowsRaw = [], opts = {}) {
       flanker_valid: flankerValid,
       perf_subj: toNum(r.perf_subj),
       coffee_effect: toNum(r.coffee_effect),
-      coffee_cues: parseCues(r.coffee_cues)
+      coffee_cues: sanitizeCoffeeCues(r.coffee_cues, allowedCues)
     };
   });
 
@@ -358,7 +578,10 @@ export function pairAndAggregate(t0RowsRaw = [], t1RowsRaw = [], opts = {}) {
   return {
     t0Count: t0Rows.length,
     t1Count: t1Rows.length,
+    t0DuplicatesDropped: t0Dedup.duplicatesDropped,
+    t1DuplicatesDropped: t1Dedup.duplicatesDropped,
     pairedCount,
+    pairedByLayer,
     pairedByClientIdCount,
     pairedByCodeCount,
     groupChangedCount,
@@ -377,8 +600,7 @@ export function pairAndAggregate(t0RowsRaw = [], t1RowsRaw = [], opts = {}) {
 
 const MIN_PRIVACY_N = 3;
 
-function formatMeanSd(values, dec = 1, opts = {}) {
-  const { showPlus = false, unit = '' } = opts;
+function formatMeanSd(values, dec = 1) {
   const valid = values.filter((v) => Number.isFinite(v));
   if (valid.length === 0) return '–';
   if (valid.length < MIN_PRIVACY_N) {
@@ -387,18 +609,18 @@ function formatMeanSd(values, dec = 1, opts = {}) {
   const m = mean(valid);
   const s = sd(valid);
   const roundedM = Math.abs(m) < (0.5 / Math.pow(10, dec)) ? 0 : m;
-  const sign = showPlus && roundedM > 0 ? '+' : '';
-  return `${sign}${fmt(roundedM, dec)}${unit} (SD ${fmt(s, dec)})`;
+  return `${fmt(roundedM, dec)} (SD ${fmt(s, dec)})`;
 }
 
 function maskBelowMin(n) {
-  return `n = ${n} (statystyki ukryte przy n < ${MIN_PRIVACY_N} dla ochrony anonimowości)`;
+  return `n = ${n} (szczegóły ukryte przy n < ${MIN_PRIVACY_N})`;
 }
 
 /**
- * Generuje tekstowe, wyłącznie zagregowane podsumowanie sesji bez jakichkolwiek
- * danych jednostkowych (zero SGIC, client_id, timestampów i wskazań coffee_cues).
- * Blok porównania grup zawsze stosuje a priori kryteria jakości Flankera.
+ * Generuje wyłącznie techniczno-operacyjne podsumowanie sesji (dla formularza B1).
+ * Świadomie NIE zawiera żadnych wyników psychologicznych ani behawioralnych grup
+ * (zero delta, coffee_effect, flanker_net, perf_subj, arousal_t0) ani żadnych
+ * danych jednostkowych (zero kodów K5b, client_id, timestampów i coffee_cues).
  */
 export function buildAnonymousSessionSummary({
   t0Rows = [],
@@ -427,7 +649,8 @@ export function buildAnonymousSessionSummary({
     onlyPaired: false,
     filterFlanker: true,
     quality,
-    groupKeys
+    groupKeys,
+    allowedCues: config.cueOptions || null
   });
 
   const lines = [];
@@ -436,20 +659,24 @@ export function buildAnonymousSessionSummary({
   }
 
   const sessionLabel = !sessionId || sessionId === 'ALL' ? 'wszystkie sesje' : String(sessionId);
-  lines.push('=== Podsumowanie sesji (dane wyłącznie zagregowane) ===');
+  lines.push('=== Raport techniczno-operacyjny sesji (bez wyników psychologicznych) ===');
   lines.push(`Tryb: ${isDemo ? 'Demo (dane symulowane)' : 'Live'} | Sesja: ${sessionLabel}`);
   lines.push(
-    `Definicja: porównanie grup zawsze z włączonymi kryteriami jakości Flankera a priori ` +
-    `(trafność ≥ ${minAcc}%, ≥ ${minAns} odp. bez timeoutów, mediana RT ≥ ${minRt} ms); ` +
-    `statystyki dla grup/metryk z n < ${MIN_PRIVACY_N} są maskowane.`
+    `Zakres: wyłącznie metryki techniczne i jakościowe (zero wyników psychologicznych grup, zero kodów uczestników; ` +
+    `podzbiory n < ${MIN_PRIVACY_N} są maskowane).`
   );
   lines.push('');
 
-  // --- Sekcja operacyjna i jakości danych ---
   lines.push('[Operacyjne i jakość danych]');
   lines.push(
-    `• Rekordy: T0 = ${agg.t0Count} | T1 = ${agg.t1Count} | ` +
-    `Sparowane = ${agg.pairedCount} (client_id: ${agg.pairedByClientIdCount}, kod SGIC: ${agg.pairedByCodeCount}) | ` +
+    `• Rekordy (po deduplikacji): T0 = ${agg.t0Count} | T1 = ${agg.t1Count} ` +
+    `(odrzucone duplikaty retry: T0 = ${agg.t0DuplicatesDropped}, T1 = ${agg.t1DuplicatesDropped})`
+  );
+  const L = agg.pairedByLayer;
+  lines.push(
+    `• Parowanie (kaskada K5b): Sparowane = ${agg.pairedCount} ` +
+    `(W1 kod+grupa: ${L[1]}, W2 client_id: ${L[2]}, W3 zmiana grupy: ${L[3]}, ` +
+    `W4 kolejność ikon: ${L[4]}, W5 2/3 ikon: ${L[5]}) | ` +
     `Niesparowane = ${agg.unpairedCount} (T0 bez T1: ${agg.unpairedT0Count}, T1 bez T0: ${agg.unpairedT1Count})`
   );
   lines.push(`• Zmiany grupy T0→T1: ${agg.groupChangedCount}`);
@@ -459,7 +686,6 @@ export function buildAnonymousSessionSummary({
     : '–';
   lines.push(`• Mediana odstępu T0→T1: ${elapsedStr}`);
 
-  // Trening Flankera (T1) — chronimy przed ujawnieniem pojedynczej osoby przy t1Count < 3
   if (agg.t1Count === 0) {
     lines.push('• Trening Flankera (T1): brak danych');
   } else if (agg.t1Count < MIN_PRIVACY_N) {
@@ -471,7 +697,6 @@ export function buildAnonymousSessionSummary({
     lines.push(`• Trening Flankera (T1): podejścia śr. ${attemptsText} | niezdana bramka: ${failedPractice}/${agg.t1Count}`);
   }
 
-  // Wykluczenia jakościowe Flankera (ochrona przed ujawnieniem pojedynczej osoby i atakiem przez odejmowanie)
   const excludedRows = agg.mergedAll.filter((m) => !m.flanker_valid);
   if (excludedRows.length === 0) {
     lines.push(`• Wykluczenia jakościowe Flankera: brak (0/${agg.t1Count})`);
@@ -504,74 +729,6 @@ export function buildAnonymousSessionSummary({
 
     lines.push(`• Wykluczenia jakościowe Flankera: ${excludedRows.length}/${agg.t1Count} (${groupPart}) | ${reasonPart}`);
   }
-  lines.push('');
-
-  // --- Sekcja porównania grup ---
-  lines.push('[Porównanie grup — kryteria jakości Flankera a priori]');
-  groupsCfg.forEach((g) => {
-    const gLabel = g.nonRandomized ? `${g.label} (nielos.)` : g.label;
-    const allRows = agg.byGroup[g.key] || [];
-    const validFlanker = agg.flankerRowsByGroup[g.key] || [];
-
-    if (allRows.length === 0) {
-      lines.push(`• ${gLabel}: brak danych`);
-      return;
-    }
-    if (allRows.length < MIN_PRIVACY_N) {
-      lines.push(`• ${gLabel}: ${maskBelowMin(allRows.length)}`);
-      return;
-    }
-
-    lines.push(`• ${gLabel} (T1: n = ${allRows.length}):`);
-
-    // 1) Pobudzenie T0 i zmiana Δ (pary T0–T1)
-    const pairedDelta = allRows.filter((m) => Number.isFinite(m.delta));
-    if (pairedDelta.length === 0) {
-      lines.push('  - Pobudzenie (pary T0–T1): – (brak danych)');
-    } else if (pairedDelta.length < MIN_PRIVACY_N) {
-      lines.push(`  - Pobudzenie (pary T0–T1): ${maskBelowMin(pairedDelta.length)}`);
-    } else {
-      const t0Str = formatMeanSd(pairedDelta.map((m) => m.arousal_t0), 1);
-      const dStr = formatMeanSd(pairedDelta.map((m) => m.delta), 1, { showPlus: true });
-      lines.push(`  - Pobudzenie (pary T0–T1, n = ${pairedDelta.length}): T0 śr. ${t0Str} | Δ śr. ${dStr}`);
-    }
-
-    // 2) Flanker + samoocena (po filtrze jakości a priori)
-    if (validFlanker.length === 0) {
-      lines.push('  - Flanker i samoocena (po filtrze jakości): brak danych');
-    } else if (validFlanker.length < MIN_PRIVACY_N) {
-      lines.push(`  - Flanker i samoocena (po filtrze jakości): ${maskBelowMin(validFlanker.length)}`);
-    } else {
-      const netStr = formatMeanSd(validFlanker.map((m) => m.flanker_net), 1, { unit: ' pkt' });
-      const accStr = formatMeanSd(validFlanker.map((m) => m.flanker_acc_pct), 1, { unit: '%' });
-      const rtStr = formatMeanSd(validFlanker.map((m) => m.flanker_med_rt_ms), 0, { unit: ' ms' });
-      const effStr = formatMeanSd(validFlanker.map((m) => m.flanker_effect_ms), 0, { unit: ' ms' });
-      const subjStr = formatMeanSd(validFlanker.map((m) => m.perf_subj), 1, { unit: '/10' });
-      lines.push(
-        `  - Flanker i samoocena (po filtrze jakości, n = ${validFlanker.length}): ` +
-        `netto śr. ${netStr} | trafność śr. ${accStr} | mediana RT śr. ${rtStr} | ` +
-        `efekt Flankera śr. ${effStr} | samoocena śr. ${subjStr}`
-      );
-    }
-
-    // 3) Odczucie działania napoju (tylko grupa stymulanta; bez rzadkich coffee_cues)
-    if (g.isStimulant) {
-      const coffeeVals = allRows.map((m) => m.coffee_effect).filter((v) => Number.isFinite(v));
-      if (coffeeVals.length === 0) {
-        lines.push('  - Odczucie działania kawy (1–10): brak danych');
-      } else if (coffeeVals.length < MIN_PRIVACY_N) {
-        lines.push(`  - Odczucie działania kawy (1–10): ${maskBelowMin(coffeeVals.length)}`);
-      } else {
-        const ge5 = coffeeVals.filter((v) => v >= 5).length;
-        const pctGe5 = Math.round((ge5 / coffeeVals.length) * 100);
-        const effStr = formatMeanSd(coffeeVals, 1);
-        lines.push(
-          `  - Odczucie działania kawy (1–10, n = ${coffeeVals.length}): ` +
-          `śr. ${effStr} | oceny ≥ 5: ${ge5}/${coffeeVals.length} (${pctGe5}%)`
-        );
-      }
-    }
-  });
 
   return lines.join('\n');
 }

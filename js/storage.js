@@ -1,12 +1,66 @@
 // ============================================================================
-// js/storage.js — Wspólny kontrakt danych dla trybu Demo i trybu Live
+// js/storage.js — Wspólny kontrakt danych (Demo / Live) z izolacją kluczy
+// per konfiguracja, credentials: 'omit', POST admin_fetch i mapowaniem kodów błędów
 // ============================================================================
-import { extractSessions, preserveCodeString } from './stats.js';
+import {
+  extractSessions,
+  isValidClientId,
+  isValidSessionId,
+  preserveCodeString,
+  roundIsoToMinute
+} from './stats.js';
 
-const META_KEY = 'eksperyment_kawa_meta_v2';
-const ADMIN_KEY_STORAGE = 'eksperyment_kawa_admin_key_v1';
-const DEMO_RECORDS_KEY = 'eksperyment_kawa_demo_records_v2';
-const DEMO_ACCEPTING_KEY = 'eksperyment_kawa_demo_accepting_v2';
+const ERROR_MESSAGES = Object.freeze({
+  NO_ADMIN_KEY: 'Nie ustawiono hasła dostępu w komórce START!B2 w Arkuszu Google.',
+  WEAK_ADMIN_KEY: 'Hasło w komórce START!B2 jest za krótkie (wymagane min. 8 znaków) lub jest domyślnym tekstem.',
+  WRONG_ADMIN_KEY: 'Błędne hasło dostępu. Spróbuj ponownie.',
+  RATE_LIMITED: 'Zbyt wiele błędnych prób logowania — odczekaj 5 minut (lub wpisz nowe hasło w START!B2).',
+  CLOSED: 'Przyjmowanie odpowiedzi zostało zamknięte przez prowadzącego.',
+  ROW_LIMIT: 'Osiągnięto limit wierszy w Arkuszu Google dla tej części badania.',
+  PAYLOAD_TOO_LARGE: 'Przesyłany formularz przekroczył dozwolony rozmiar.',
+  INVALID_SCHEMA: 'Nieprawidłowy format danych formularza — sprawdź wszystkie pola i spróbuj ponownie.',
+  INVALID_JSON: 'Nieprawidłowe żądanie (błąd formatu JSON).',
+  INVALID_STAGE: 'Nieznany etap formularza.',
+  BUSY: 'Serwer jest chwilowo zajęty. Spróbuj ponownie za chwilę.',
+  NOT_FOUND: 'Nieobsługiwane żądanie serwera.',
+  SERVER_ERROR: 'Wewnętrzny błąd serwera. Spróbuj ponownie za chwilę.'
+});
+
+const AUTH_ERROR_CODES = new Set([
+  'NO_ADMIN_KEY',
+  'WEAK_ADMIN_KEY',
+  'WRONG_ADMIN_KEY',
+  'RATE_LIMITED'
+]);
+
+export function mapErrorCode(code, fallback = 'Serwer odrzucił żądanie.') {
+  const key = String(code || '').trim().toUpperCase();
+  return ERROR_MESSAGES[key] || fallback;
+}
+
+/**
+ * Deterministyczny 8-znakowy hash FNV-1a do izolacji kluczy localStorage/sessionStorage
+ * między różnymi wdrożeniami / SCRIPT_ID.
+ */
+export function computeStorageNamespace(seed = 'default') {
+  const str = String(seed || 'default');
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+function getStorageKeys(namespace = 'default') {
+  const ns = String(namespace || 'default');
+  return {
+    meta: `uwaga_v2_m_${ns}`,
+    admin: `uwaga_v2_a_${ns}`,
+    demoRecords: `uwaga_v2_d_${ns}`,
+    demoAccepting: `uwaga_v2_acc_${ns}`
+  };
+}
 
 export function getLocalSessionDate() {
   const d = new Date();
@@ -18,76 +72,109 @@ export function getLocalSessionDate() {
 
 export function getActiveSessionId(config) {
   const param = (new URLSearchParams(window.location.search).get('sesja') || '').trim();
-  if (param) return param;
+  if (param && isValidSessionId(param)) return param;
   if (config.mode === 'demo') return config.demoSessionId || '2026-12-09';
-  return config.sessionId || getLocalSessionDate();
+  if (config.sessionId && isValidSessionId(config.sessionId)) return config.sessionId;
+  return getLocalSessionDate();
+}
+
+export function getUrlClientId() {
+  const raw = (new URLSearchParams(window.location.search).get('cid') || '').trim();
+  return isValidClientId(raw) ? raw : '';
 }
 
 export function generateClientId() {
-  if (window.crypto && crypto.randomUUID) {
-    return 'cid_' + crypto.randomUUID().slice(0, 12);
+  if (typeof window !== 'undefined' && window.crypto && typeof window.crypto.randomUUID === 'function') {
+    return 'cid_' + window.crypto.randomUUID().replace(/-/g, '').slice(0, 12);
   }
-  return 'cid_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const part = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  return 'cid_' + part.padEnd(12, '0').slice(0, 12);
 }
 
-export function loadMeta() {
+export function loadMeta(namespace = 'default', urlCid = '') {
+  const keys = getStorageKeys(namespace);
   let meta = {};
   try {
-    meta = JSON.parse(localStorage.getItem(META_KEY) || '{}') || {};
+    meta = JSON.parse(localStorage.getItem(keys.meta) || '{}') || {};
   } catch (_) {
     meta = {};
   }
-  if (!meta.client_id) {
-    meta.client_id = generateClientId();
-    saveMeta(meta);
+  if (!isValidClientId(meta.client_id)) {
+    meta.client_id = isValidClientId(urlCid) ? urlCid : generateClientId();
+    saveMeta(meta, namespace);
   }
   return meta;
 }
 
-export function saveMeta(patch) {
+export function saveMeta(patch, namespace = 'default') {
+  const keys = getStorageKeys(namespace);
   let current = {};
   try {
-    current = JSON.parse(localStorage.getItem(META_KEY) || '{}') || {};
+    current = JSON.parse(localStorage.getItem(keys.meta) || '{}') || {};
   } catch (_) {
     current = {};
   }
   const next = { ...current, ...patch };
-  if (!next.client_id) next.client_id = generateClientId();
+  if (!isValidClientId(next.client_id)) next.client_id = generateClientId();
   try {
-    localStorage.setItem(META_KEY, JSON.stringify(next));
+    localStorage.setItem(keys.meta, JSON.stringify(next));
   } catch (_) { /* incognito / brak storage */ }
   return next;
 }
 
-export function clearMeta() {
+export function clearMeta(namespace = 'default') {
+  const keys = getStorageKeys(namespace);
   try {
-    localStorage.removeItem(META_KEY);
+    localStorage.removeItem(keys.meta);
   } catch (_) { /* ignore */ }
 }
 
-export function getAdminKey() {
+export function resetParticipantMeta(namespace = 'default') {
+  clearMeta(namespace);
+  const fresh = { client_id: generateClientId(), code: '', group: '' };
+  saveMeta(fresh, namespace);
+  return fresh;
+}
+
+export function getAdminKey(namespace = 'default') {
+  const keys = getStorageKeys(namespace);
   try {
-    return sessionStorage.getItem(ADMIN_KEY_STORAGE) || '';
+    return sessionStorage.getItem(keys.admin) || '';
   } catch (_) {
     return '';
   }
 }
 
-export function setAdminKey(key) {
+export function setAdminKey(key, namespace = 'default') {
+  const keys = getStorageKeys(namespace);
   try {
-    sessionStorage.setItem(ADMIN_KEY_STORAGE, key);
+    sessionStorage.setItem(keys.admin, key);
   } catch (_) { /* ignore */ }
 }
 
-export function clearAdminKey() {
+export function clearAdminKey(namespace = 'default') {
+  const keys = getStorageKeys(namespace);
   try {
-    sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+    sessionStorage.removeItem(keys.admin);
   } catch (_) { /* ignore */ }
+}
+
+function buildServerError(data, fallback) {
+  const code = String((data && data.error_code) || '').trim().toUpperCase();
+  const msg = mapErrorCode(code, fallback);
+  const err = new Error(msg);
+  err.errorCode = code || 'SERVER_ERROR';
+  if (data && data.closed || code === 'CLOSED') err.closed = true;
+  if (AUTH_ERROR_CODES.has(code)) err.authFailed = true;
+  if (code === 'INVALID_SCHEMA' || code === 'PAYLOAD_TOO_LARGE' || code === 'ROW_LIMIT') {
+    err.nonRetryable = true;
+  }
+  return err;
 }
 
 /**
- * Wysyłka POST do Google Apps Script z losowym jitterem (przetestowane na 20 równoległych żądaniach).
- * Bez `keepalive: true` (ryzyko błędu na 302 redirect w iOS Safari) i bez własnych nagłówków CORS.
+ * Wysyłka POST do Google Apps Script z losowym jitterem i `credentials: 'omit'`.
+ * Bez `keepalive: true` (ryzyko na przekierowaniu 302 w iOS Safari) i bez niestandardowych nagłówków CORS.
  */
 export async function postWithRetry(apiUrl, payload, maxTries = 3) {
   if (!apiUrl || apiUrl.includes('WKLEJ_SWOJ_LINK')) {
@@ -98,21 +185,19 @@ export async function postWithRetry(apiUrl, payload, maxTries = 3) {
     try {
       const res = await fetch(apiUrl, {
         method: 'POST',
+        credentials: 'omit',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error('Błąd serwera HTTP ' + res.status);
       const data = await res.json();
       if (data && data.ok === false) {
-        const err = new Error(data.error || 'Serwer odrzucił zapis.');
-        if (data.closed) err.closed = true;
-        throw err;
+        throw buildServerError(data, 'Serwer odrzucił zapis.');
       }
       return data;
     } catch (err) {
       lastErr = err;
-      // Nie ponawiaj, gdy badanie zostało celowo zamknięte przez prowadzącego
-      if (err && err.closed) throw err;
+      if (err && (err.closed || err.authFailed || err.nonRetryable)) throw err;
       if (attempt < maxTries) {
         await new Promise((r) => setTimeout(r, 1200 + Math.random() * 1800));
       }
@@ -124,61 +209,47 @@ export async function postWithRetry(apiUrl, payload, maxTries = 3) {
   );
 }
 
-function readDemoOverlay() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(DEMO_RECORDS_KEY) || '{}') || {};
-    return {
-      t0: Array.isArray(parsed.t0) ? parsed.t0 : [],
-      t1: Array.isArray(parsed.t1) ? parsed.t1 : []
-    };
-  } catch (_) {
-    return { t0: [], t1: [] };
+export async function checkBackendHealth(apiUrl) {
+  if (!apiUrl || apiUrl.includes('WKLEJ_SWOJ_LINK')) {
+    throw new Error('Brak skonfigurowanego apiUrl.');
   }
-}
-
-function writeDemoOverlay(overlay) {
-  try {
-    localStorage.setItem(DEMO_RECORDS_KEY, JSON.stringify(overlay));
-  } catch (_) { /* ignore */ }
-}
-
-function upsertBySessionClient(list, record) {
-  const sid = String(record.session_id || '');
-  const cid = String(record.client_id || '');
-  const idx = list.findIndex((r) => String(r.session_id || '') === sid && String(r.client_id || '') === cid);
-  if (idx >= 0) {
-    list[idx] = record;
-  } else {
-    list.push(record);
-  }
-  return list;
+  const sep = apiUrl.includes('?') ? '&' : '?';
+  const res = await fetch(apiUrl + sep + 'action=health', {
+    method: 'GET',
+    credentials: 'omit'
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
 }
 
 export function createStorage(config) {
+  const namespace = computeStorageNamespace(config.mode === 'live' ? config.apiUrl : 'demo');
+  const keys = getStorageKeys(namespace);
+
   if (config.mode === 'live') {
     return {
       mode: 'live',
+      namespace,
       requiresAuth: () => true,
       async submitT0(record) {
-        return postWithRetry(config.apiUrl, { stage: 't0', ...record });
+        const sanitized = {
+          ...record,
+          client_ts: roundIsoToMinute(record.client_ts || new Date())
+        };
+        return postWithRetry(config.apiUrl, { stage: 't0', ...sanitized });
       },
       async submitT1(record) {
-        return postWithRetry(config.apiUrl, { stage: 't1', ...record });
+        const sanitized = {
+          ...record,
+          client_ts: roundIsoToMinute(record.client_ts || new Date())
+        };
+        return postWithRetry(config.apiUrl, { stage: 't1', ...sanitized });
       },
       async fetchDataset(adminKey) {
-        if (!config.apiUrl || config.apiUrl.includes('WKLEJ_SWOJ_LINK')) {
-          throw new Error('Brak skonfigurowanego apiUrl w pliku config.js.');
-        }
-        const sep = config.apiUrl.includes('?') ? '&' : '?';
-        const url = config.apiUrl + sep + 'key=' + encodeURIComponent(adminKey) + '&t=' + Date.now();
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        if (!data || data.ok === false) {
-          const err = new Error((data && data.error) || 'Błędne hasło dostępu.');
-          err.authFailed = true;
-          throw err;
-        }
+        const data = await postWithRetry(config.apiUrl, {
+          stage: 'admin_fetch',
+          key: adminKey
+        }, 1);
         const t0 = Array.isArray(data.t0) ? data.t0 : [];
         const t1 = Array.isArray(data.t1) ? data.t1 : [];
         const sessions = Array.isArray(data.sessions) && data.sessions.length
@@ -186,6 +257,7 @@ export function createStorage(config) {
           : extractSessions(t0, t1);
         return {
           ok: true,
+          api_version: data.api_version || 2,
           accepting_responses: data.accepting_responses !== false,
           default_session: sessions[0] || getActiveSessionId(config),
           sessions,
@@ -201,26 +273,47 @@ export function createStorage(config) {
         }, 1);
         return { ok: true, accepting_responses: res.accepting_responses !== false };
       },
+      async checkHealth() {
+        return checkBackendHealth(config.apiUrl);
+      },
       shiftDemoT0Timestamp: () => {},
       getVisitorT0: () => null,
       resetDemoData: () => {}
     };
   }
 
-  // --- DEMO STORAGE ---
+  // --- TRYB SYMULOWANY (LOKALNY) ---
   let cachedBase = null;
+
+  function readDemoOverlay() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(keys.demoRecords) || '{}') || {};
+      return {
+        t0: Array.isArray(parsed.t0) ? parsed.t0 : [],
+        t1: Array.isArray(parsed.t1) ? parsed.t1 : []
+      };
+    } catch (_) {
+      return { t0: [], t1: [] };
+    }
+  }
+
+  function writeDemoOverlay(overlay) {
+    try {
+      localStorage.setItem(keys.demoRecords, JSON.stringify(overlay));
+    } catch (_) { /* ignore */ }
+  }
 
   async function loadBaseFixture() {
     if (cachedBase) return cachedBase;
     const res = await fetch('./data/demo-data.json');
-    if (!res.ok) throw new Error('Nie udało się wczytać ./data/demo-data.json (HTTP ' + res.status + ')');
+    if (!res.ok) throw new Error('Nie udało się wczytać danych symulowanych (HTTP ' + res.status + ')');
     cachedBase = await res.json();
     return cachedBase;
   }
 
   function isDemoAccepting() {
     try {
-      const v = localStorage.getItem(DEMO_ACCEPTING_KEY);
+      const v = localStorage.getItem(keys.demoAccepting);
       return v === null ? true : v === 'true';
     } catch (_) {
       return true;
@@ -229,6 +322,7 @@ export function createStorage(config) {
 
   return {
     mode: 'demo',
+    namespace,
     requiresAuth: () => false,
     async submitT0(record) {
       if (!isDemoAccepting()) {
@@ -238,10 +332,12 @@ export function createStorage(config) {
       const overlay = readDemoOverlay();
       const row = {
         ...record,
+        client_ts: roundIsoToMinute(record.client_ts || new Date()),
+        server_ts: roundIsoToMinute(new Date()),
         session_id: record.session_id || config.demoSessionId || '2026-12-09',
         code: preserveCodeString(record.code)
       };
-      upsertBySessionClient(overlay.t0, row);
+      overlay.t0.push(row);
       writeDemoOverlay(overlay);
       return { ok: true, demo: true };
     },
@@ -253,10 +349,12 @@ export function createStorage(config) {
       const overlay = readDemoOverlay();
       const row = {
         ...record,
+        client_ts: roundIsoToMinute(record.client_ts || new Date()),
+        server_ts: roundIsoToMinute(new Date()),
         session_id: record.session_id || config.demoSessionId || '2026-12-09',
         code: preserveCodeString(record.code)
       };
-      upsertBySessionClient(overlay.t1, row);
+      overlay.t1.push(row);
       writeDemoOverlay(overlay);
       return { ok: true, demo: true };
     },
@@ -278,29 +376,42 @@ export function createStorage(config) {
     },
     async setAcceptingResponses(_adminKey, accepting) {
       try {
-        localStorage.setItem(DEMO_ACCEPTING_KEY, accepting ? 'true' : 'false');
+        localStorage.setItem(keys.demoAccepting, accepting ? 'true' : 'false');
       } catch (_) { /* ignore */ }
       return { ok: true, accepting_responses: Boolean(accepting) };
     },
+    async checkHealth() {
+      return {
+        ok: true,
+        api_version: 2,
+        app_id: 'uwaga-v2',
+        admin_key_configured: true,
+        accepting_responses: isDemoAccepting()
+      };
+    },
     shiftDemoT0Timestamp(clientId, minutesBack = 15) {
       const overlay = readDemoOverlay();
-      const target = overlay.t0.find((r) => r.client_id === clientId);
-      if (target) {
-        const now = Date.now();
-        target.client_ts = new Date(now - minutesBack * 60000).toISOString();
-        writeDemoOverlay(overlay);
+      for (let i = overlay.t0.length - 1; i >= 0; i--) {
+        if (overlay.t0[i].client_id === clientId) {
+          overlay.t0[i].client_ts = roundIsoToMinute(new Date(Date.now() - minutesBack * 60000));
+          writeDemoOverlay(overlay);
+          break;
+        }
       }
     },
     getVisitorT0(clientId) {
       const overlay = readDemoOverlay();
-      return overlay.t0.find((r) => r.client_id === clientId) || null;
+      for (let i = overlay.t0.length - 1; i >= 0; i--) {
+        if (overlay.t0[i].client_id === clientId) return overlay.t0[i];
+      }
+      return null;
     },
     resetDemoData() {
       try {
-        localStorage.removeItem(DEMO_RECORDS_KEY);
-        localStorage.removeItem(DEMO_ACCEPTING_KEY);
+        localStorage.removeItem(keys.demoRecords);
+        localStorage.removeItem(keys.demoAccepting);
       } catch (_) { /* ignore */ }
-      clearMeta();
+      clearMeta(namespace);
     }
   };
 }

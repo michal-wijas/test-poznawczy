@@ -1,6 +1,6 @@
 // ============================================================================
 // js/methodology.js — Zakładka „Metodologia i wnioski z wdrożenia”
-// Widoczna WYŁĄCZNIE w trybie Demo (zablokowana w trybie Live)
+// Widoczna WYŁĄCZNIE w trybie Demo (ładowana leniwie, zablokowana w trybie Live)
 // ============================================================================
 
 const FEEDBACK_FORM_URL = 'https://forms.gle/u5rdB97vwg2FbgnL8';
@@ -23,9 +23,7 @@ async function copyTextWithFallback(text) {
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.setAttribute('readonly', '');
-  ta.style.position = 'fixed';
-  ta.style.top = '-9999px';
-  ta.style.left = '-9999px';
+  ta.className = 'sr-copy-ta';
   document.body.appendChild(ta);
   ta.focus({ preventScroll: true });
   ta.select();
@@ -65,6 +63,7 @@ export function renderMethodology({ app, config, onNavigate }) {
         </p>
         <ul>
           <li><strong>Zadanie Flankera:</strong> wzorowane na klasycznym paradygmacie <em>Eriksen, B. A., &amp; Eriksen, C. W. (1974). Effects of noise letters upon the identification of a target letter in a nonsearch task. Perception &amp; Psychophysics, 16(1), 143–149. DOI: 10.3758/BF03203267</em>. Uczestnik wskazuje kierunek środkowej strzałki w rzędzie 5 strzałek (próby zgodne i niezgodne), przy limicie 45 s i punktacji netto (+1 za poprawną odpowiedź, −1 za błąd lub brak reakcji &gt; 1500 ms).</li>
+          <li><strong>Okno 15–20 min i heterogeniczność telefonów:</strong> choć farmakologiczny szczyt stężenia kofeiny w osoczu przypada zwykle później (ok. 30–60 min), wchłanianie startuje po ~15–20 min, a oczekiwania działają natychmiast — dlatego okno 15–20 min dobrze uwidacznia komponent oczekiwań. Różne rozmiary i odświeżanie ekranów smartfonów stanowią dodatkowy punkt dydaktyczny o błędzie pomiaru i zmiennych zakłócających.</li>
           <li><strong>Nota metodologiczna o skalach subiektywnych:</strong> 10-punktowe skale energii, skupienia, senności, samooceny sprawności i odczucia działania kawy to <strong>niewalidowane, jednoitemowe skale dydaktyczne <em>ad hoc</em></strong> — służą wyłącznie celom demonstracyjnym na zajęciach i nie stanowią zwalidowanych narzędzi psychometrycznych. Złożony wskaźnik pobudzenia wyliczany jest jako <code>(energia + skupienie + (11 − senność)) / 3</code>.</li>
           <li><strong>Progresywny debriefing (panel wyników — Wariant B):</strong> prowadzący odsłania wykresy krok po kroku (1. zmiana pobudzenia → 2. odczucie działania kawy → 3. behawioralny wynik Flankera vs. samoocena), utrzymując napięcie poznawcze przed ujawnieniem manipulacji placebo.</li>
         </ul>
@@ -74,7 +73,7 @@ export function renderMethodology({ app, config, onNavigate }) {
           <ol class="debrief-q-list">
             <li>
               <strong>Jeśli osoby w grupie „Kawa” zgłosiły wyraźne działanie kawy lub wzrost pobudzenia mimo braku kofeiny — czy to znaczy, że zmyślały?</strong>
-              <span class="debrief-point">Puenta: Nie — oczekiwania realnie modulują subiektywne odczuwanie stanu organizmu oraz sposób, w jaki interpretujemy neutralne sygnały sensoryczne (ciepło, smak, zapach, przerwę w zajęciach).</span>
+              <span class="debrief-point">Puenta: Nie — oczekiwania realnie modulują subiektywne odczuwanie stanu organizmu (predykcyjne przetwarzanie mózgu) oraz interpretację neutralnych sygnałów sensorycznych (ciepło, smak, zapach, przerwę w zajęciach).</span>
             </li>
             <li>
               <strong>Czy w tej grupie subiektywna ocena sprawności (Wykres 3 po prawej) idzie w parze z behawioralnym wynikiem w 45-sekundowym zadaniu ze strzałkami (Wykres 3 po lewej)?</strong>
@@ -86,7 +85,7 @@ export function renderMethodology({ app, config, onNavigate }) {
             </li>
             <li>
               <strong>Co zmienia odznaczenie „Filtra jakości Flankera” na Wykresie 3 i dlaczego pomijamy wyniki z trafnością &lt; 60%, liczbą odpowiedzi &lt; 15 lub przy <code>mediana RT &lt; 180 ms</code>?</strong>
-              <span class="debrief-point">Puenta: Kryteria jakości ustalone a priori oddzielają niezrozumienie instrukcji i przypadkowe przeklikanie od realnego wykonania zadania, a jawny licznik wykluczeń na grupę chroni przed selektywnym poprawianiem wyniku.</span>
+              <span class="debrief-point">Puenta: Kryteria jakości ustalone a priori oddzielają nietypowe wzorce techniczne lub odwrócenie zasady instrukcji (częste na ekranie telefonu) od typowego wykonania zadania, a jawny licznik wykluczeń na grupę chroni przed selektywnym poprawianiem wyniku.</span>
             </li>
             <li>
               <strong>Kto wiedział, co jest w kubkach, i jak przydział naprzemienny 1–2 z rzutem monetą różni się od procedury badania klinicznego?</strong>
@@ -94,23 +93,24 @@ export function renderMethodology({ app, config, onNavigate }) {
             </li>
             <li>
               <strong>Dlaczego ten jeden pomiar na zajęciach nie wystarcza jako formalny dowód naukowy — niezależnie od tego, czy na wykresach widać różnicę?</strong>
-              <span class="debrief-point">Puenta: Mała liczebność grup oznacza duży błąd losowy i niską moc a priori przy formalnych testach, skale 1–10 są niewalidowanymi pytaniami dydaktycznymi ad hoc, a czas od spożycia i przydział systematyczny 1–2 z rzutem monetą ograniczają uogólnianie wniosków.</span>
+              <span class="debrief-point">Puenta: Mała liczebność grup oznacza duży błąd losowy i niską moc a priori przy formalnych testach, skale 1–10 są niewalidowanymi pytaniami dydaktycznymi ad hoc, a czas od spożycia, heterogeniczność telefonów i przydział systematyczny ograniczają uogólnianie wniosków.</span>
             </li>
           </ol>
         </details>
       </section>
 
       <section class="method-section">
-        <h2>2. Etyka, prywatność i brak realnych danych w repozytorium</h2>
+        <h2>2. Etyka, prywatność (RODO) i brak realnych danych w repozytorium</h2>
         <ul>
-          <li><strong>Brak publikacji realnych wyników z sali:</strong> w repozytorium ani na tej stronie nie ma surowych, pseudonimizowanych ani zagregowanych wyników psychologicznych z przeprowadzonej sesji dydaktycznej (N = 17). Przy tak małej próbie w znanej grupie studenckiej istnieje realne ryzyko reidentyfikacji, w procedurze wykorzystano manipulację placebo, a uczestnicy nie byli pytani o zgodę na upublicznienie danych (sesja miała wyłącznie charakter dydaktyczny).</li>
-          <li><strong>Anonimowy kod SGIC zamiast 4 cyfr telefonu:</strong> w v2 zastąpiłem końcówkę numeru telefonu 5-znakowym kodem SGIC (2 pierwsze litery imienia matki lub dowolne 2 stałe litery + dzień urodzenia <code>01–31</code> <em>bez miesiąca</em> + ostatnia cyfra telefonu) z obowiązkowym polem „Powtórz kod” i automatyczną normalizacją polskich znaków (Ł→L).</li>
-          <li><strong>Dane demonstracyjne (tryb Demo):</strong> dane wyświetlane w panelu wyników (<code>data/demo-data.json</code>) są w pełni symulowane (nie pochodzą od realnych uczestników) — obejmują 48 obserwacji w 3 grupach, 6 przypadków brzegowych testujących kryteria jakości oraz 1 spóźniony wpis z kolejnego dnia.</li>
+          <li><strong>Brak publikacji i brak zbierania realnych wyników psychologicznych:</strong> w repozytorium nie ma surowych, pseudonimizowanych ani zagregowanych wyników psychologicznych z przeprowadzonej sesji dydaktycznej (N = 17). Również formularz uwag po sesji zbiera <strong>wyłącznie uwagi UX/dydaktyczne oraz metryki techniczno-operacyjne</strong> (zero średnich psychologicznych grup).</li>
+          <li><strong>Niebiograficzny kod K5b zamiast SGIC (schemat autorski):</strong> przy 15-minutowej przerwie T0→T1 zrezygnowano z biograficznego kodu SGIC (inicjały matki, dzień urodzenia, cyfra telefonu) na rzecz autorskiego, <strong>niebiograficznego kodu ikoniczno-liczbowego K5b</strong> (3 z 16 ikon inline SVG + ulubiona liczba 1–99 bez daty urodzenia, np. <code>KOT-RAK-KLU-24</code>), opartego na przesłankach z psychologii poznawczej i HCI — <strong>nie jest to jeszcze empirycznie zwalidowany standard i wymaga weryfikacji terenowej</strong>. Parowanie realizuje 5-warstwowa kaskada ścisłego parowania 1-do-1 przy zaokrąglaniu znaczników czasu do pełnych minut.</li>
+          <li><strong>Ochrona dobrowolności, zdrowia i usuwanie danych:</strong> ekran T0 informuje wprost o pełnej dobrowolności i kodowanym charakterze pomiaru; przewodnik PDF zawiera skrypt wykluczeń medycznych, zasady BHP/alergenów (100% czysta czarna kawa bezkofeinowa, zakaz kawy zbożowej/glutenu i suplementów), protokół awaryjnego debriefingu (nocebo / wyjście w przerwie) oraz nakaz natychmiastowego usunięcia wierszy <code>t0</code>/<code>t1</code> zaraz po zajęciach (APA 8.07(c) + RODO).</li>
+          <li><strong>Dane demonstracyjne (tryb Demo):</strong> dane wyświetlane w panelu wyników (<code>data/demo-data.json</code>) są w pełni symulowane (nie pochodzą od realnych uczestników) — obejmują 48 obserwacji głównych, 6 przypadków brzegowych testujących kryteria jakości, 2 rekordy niesparowane oraz 1 spóźniony wpis z kolejnego dnia.</li>
         </ul>
       </section>
 
       <section class="method-section">
-        <h2>3. Field Post-Mortem — wnioski techniczne i jakościowe z wdrożenia (v1 → v2)</h2>
+        <h2>3. Field Post-Mortem — wnioski techniczne i jakościowe z wdrożenia (v1 → v2 / Faza 0)</h2>
         <p class="small-note">Poniższe metryki obejmują wyłącznie aspekty operacyjne i jakość pomiaru z wdrożenia salowego (N = 17), bez wyników psychologicznych grup:</p>
         <div class="kpi-grid">
           <div class="kpi-card">
@@ -131,25 +131,24 @@ export function renderMethodology({ app, config, onNavigate }) {
           </div>
         </div>
         <ul>
-          <li><strong>Błąd zrozumienia instrukcji Flankera → bramka treningowa (<em>mastery gate</em>):</strong> w v1 ok. 1/3 wyników została wykluczona przez kryteria jakości zadania Flankera przy normalnych czasach reakcji (klikanie strzałek bocznych zamiast środkowej). W v2 wydłużyłem trening z 8 do <strong>12 zbalansowanych prób</strong> (6 zgodnych + 6 niezgodnych) z progiem zaliczenia <strong>≥ 9/12 ogółem i ≥ 4/6 niezgodnych</strong> (maks. 3 podejścia; flaga <code>practice_passed</code> ma charakter informacyjny, a twarde kryteria jakości opierają się na <code>trafność ≥ 60%</code>, <code>odpowiedzi bez timeoutów ≥ 15</code> i <code>mediana RT ≥ 180 ms</code>).</li>
-          <li><strong>Rozpad <code>localStorage</code> w WebView → SGIC + „Powtórz kod” + detekcja WebView:</strong> otwieranie linków T0 i T1 w różnych przeglądarkach wbudowanych niszczyło <code>client_id</code>. W v2 wprowadziłem ostrzeżenie przed WebView, kod SGIC z potwierdzeniem oraz pasek diagnostyczny <code>T0 | T1 | Sparowane | Niesparowane</code>.</li>
-          <li><strong>Wydłużony odstęp T0→T1 i spóźniony wpis po zajęciach → <code>elapsed_min</code>, <code>session_id</code> i kill-switch:</strong> w v2 dodałem w panelu wyników wyliczanie mediany odstępu T0→T1 (miękkie ostrzeżenie &gt; 30 min), filtrowanie po dacie sesji <code>YYYY-MM-DD</code> oraz zamykanie zapisu jednym przyciskiem (<code>PropertiesService</code> w <code>Code.gs</code>).</li>
-          <li><strong>Stabilność mobilna (iOS/Android):</strong> świadomie zrezygnowałem z <code>fetch(..., { keepalive: true })</code> ze względu na problemy przekierowań 302 Google Apps Script na Safari, zastępując je spinnerem, komunikatem po 5 s, <code>beforeunload</code> czyszczonym w <code>finally</code> oraz pokazaniem własnego wyniku po zapisie.</li>
-          <li><strong>Anonimowe podsumowanie sesji w panelu wyników:</strong> dyskretny przycisk <em>„Podsumowanie sesji”</em> (obok znacznika aktualizacji, bez wpływu na rzutnik 16:9) generuje wyłącznie zagregowany raport tekstowy z odchyleniami standardowymi (<code>SD</code>), licznikiem zmian grupy T0→T1 oraz maskowaniem grup i podzbiorów przy <code>n &lt; 3</code> (zero kodów SGIC i wyników jednostkowych).</li>
+          <li><strong>Błąd zrozumienia instrukcji Flankera → bramka treningowa (<em>mastery gate</em>):</strong> 12 zbalansowanych prób (6 zgodnych + 6 niezgodnych) z progiem <strong>≥ 9/12 ogółem i ≥ 4/6 niezgodnych</strong> (maks. 3 podejścia; flaga <code>practice_passed</code> ma charakter informacyjny, a twardy filtr Karty 3 opiera się na <code>trafność ≥ 60%</code>, <code>odpowiedzi bez timeoutów ≥ 15</code> i <code>mediana RT ≥ 180 ms</code>).</li>
+          <li><strong>Rozpad <code>localStorage</code> w WebView → kod K5b + 5-warstwowa kaskada 1-do-1 + backup <code>cid</code> w URL:</strong> zastąpienie biograficznego SGIC niebiograficznym kodem 3 z 16 ikon SVG + liczba 1–99, ekran oczekiwania T0 z zapisem <code>cid</code> przez <code>history.replaceState</code>, czyszczenie <code>localStorage</code> po T1 oraz link „Nowa osoba na tym telefonie”.</li>
+          <li><strong>Utwardzenie AppSec (Faza 0):</strong> dyrektywa <code>/** @OnlyCurrentDoc */</code> w <code>Code.gs</code>, auto-ukrywanie hasła z <code>START!B2</code> (hash SHA-256 + sól w <code>PropertiesService</code>) + rate-limit w <code>CacheService</code>, <code>POST admin_fetch</code> z <code>credentials: 'omit'</code>, lokalny leniwie ładowany <code>vendor/chart.umd.min.js</code> (0 KB na telefonach studentów), ścisłe CSP (<code>script-src 'self'</code>, <code>style-src 'self'</code>) i pełne renderowanie DOM bez <code>innerHTML</code> dla danych z serwera.</li>
+          <li><strong>Raport techniczno-operacyjny sesji:</strong> dyskretny przycisk w panelu wyników generuje wyłącznie metryki techniczne (liczba par per warstwa K5b, duplikaty retry, wykluczenia Flankera z maskowaniem <code>n &lt; 3</code>) — bez żadnych wyników psychologicznych grup.</li>
         </ul>
       </section>
 
       <section class="method-section">
         <h2>4. Jak wdrożyć na własnych zajęciach (Tryb Live)</h2>
         <p>
-          Aplikacja działa w architekturze hybrydowej bez bundlera. Aby uruchomić własną sesję w ścisłym trybie ślepym (bez banera Demo, bez tej zakładki i bez słowa „placebo” w widoku studenta), wystarczy zrobić fork repozytorium, wkleić <code>apps-script/Code.gs</code> do nowego Arkusza Google i wpisać <code>mode: 'live'</code> oraz swój <code>apiUrl</code> w pliku <code>config.js</code>. Pełna instrukcja (wraz z obejściem ekranu „Google nie zweryfikował tej aplikacji”) znajduje się w <strong>2-stronicowym przewodniku PDF</strong>.
+          Aplikacja działa w architekturze bez bundlera. Aby uruchomić własną sesję, wklej <code>apps-script/Code.gs</code> (z dyrektywą <code>@OnlyCurrentDoc</code>) do nowego Arkusza Google z zakładką <code>START</code>, wpisz jednorazowe hasło (min. 8 znaków) w <code>START!B2</code>, wdróż Web App (<em>Wykonaj jako: Ja</em>, <em>Kto ma dostęp: Każdy</em> — bez klikania przycisku „Udostępnij” Arkusza!) i ustaw <code>mode: 'live'</code> oraz <code>apiUrl</code> w <code>config.js</code>. Pełna instrukcja znajduje się w <strong>2-stronicowym przewodniku PDF</strong>.
         </p>
       </section>
 
       <section class="method-section">
         <h2>5. Uwagi metodologiczne, zgrzyty i kontakt</h2>
         <p>
-          Wersja v2 powstała z poprawek po realnych wpadkach z sali — dlatego najbardziej pomagają mi konkretne uwagi krytyczne, błędy w procedurze, niejasne kroki konfiguracji oraz relacje z sesji, w których efekt wyszedł płaski albo coś rozjechało się logistycznie. Wystarczy jedno zdanie (bez logowania i bez podawania adresu e-mail).
+          Narzędzie rozwija się w oparciu o realne uwagi krytyczne, błędy w procedurze, niejasne kroki konfiguracji i zgrzyty logistyczne. Wystarczy jedno zdanie (bez logowania i bez podawania adresu e-mail).
         </p>
         <div class="contact-actions">
           <a href="${FEEDBACK_FORM_URL}" target="_blank" rel="noopener noreferrer" class="btn">Zgłoś uwagę lub zgrzyt (~20 s, bez logowania) →</a>
@@ -169,10 +168,10 @@ export function renderMethodology({ app, config, onNavigate }) {
       </section>
 
       <div class="method-footer">
-        <p style="margin-bottom:6px">
-          Korzystasz z narzędzia na zajęciach? Możesz podać na slajdzie: ${config.author} (2026), <a href="${config.repoUrl}" target="_blank" rel="noopener noreferrer" style="color:inherit">github.com/michal-wijas/test-poznawczy</a> (metadane cytowania w pliku <a href="${config.repoUrl}/blob/main/CITATION.cff" target="_blank" rel="noopener noreferrer" style="color:inherit">CITATION.cff</a>).
+        <p class="mb-6">
+          Korzystasz z narzędzia na zajęciach? Możesz podać na slajdzie: ${config.author} (2026), <a href="${config.repoUrl}" target="_blank" rel="noopener noreferrer" class="link-inherit">github.com/michal-wijas/test-poznawczy</a> (metadane cytowania w pliku <a href="${config.repoUrl}/blob/main/CITATION.cff" target="_blank" rel="noopener noreferrer" class="link-inherit">CITATION.cff</a>).
         </p>
-        ${config.author} · Licencja: MIT (kod) + CC BY 4.0 (dokumentacja) · Wersja v2 (Demo/Live)
+        ${config.author} · Licencja: MIT (kod) + CC BY 4.0 (dokumentacja) · Wersja v2 (Demo/Live · Faza 0)
       </div>
     </div>
   `;

@@ -48,14 +48,14 @@ export function startFlankerFlow({
         <div class="card">
           <h1>Zadanie uwagi selektywnej</h1>
           <p>Na ekranie będzie pojawiać się rząd <strong>5 strzałek</strong>, np.:</p>
-          <div style="text-align:center;font-family:ui-monospace,monospace;font-size:1.75rem;font-weight:800;letter-spacing:0.15em;margin:10px 0 14px">
-            ← ← <span style="color:#2563eb;text-decoration:underline">→</span> ← ←
+          <div class="fl-example">
+            ← ← <span class="fl-target">→</span> ← ←
           </div>
           <p>Wskazuj kierunek <strong>WYŁĄCZNIE ŚRODKOWEJ strzałki</strong> przyciskiem <strong>←</strong> lub <strong>→</strong> (albo klawiszami strzałek / A / D). Ignoruj strzałki po bokach!</p>
           <p class="sub">Najpierw wykonasz <strong>${practiceCount} zbalansowanych prób treningowych</strong> z informacją zwrotną (aby przejść dalej, potrzebujesz min. ${fCfg.practiceMinCorrectTotal}/${practiceCount} poprawnych ogółem oraz min. ${fCfg.practiceMinCorrectIncong}/${practiceCount / 2} w próbach mylących).</p>
-          <div class="opt-grid" style="gap:10px">
+          <div class="opt-grid gap-10">
             <button id="btn-start-practice" type="button" class="btn">Rozpocznij trening (${practiceCount} prób)</button>
-            ${isDemo && allowSkipPractice ? `<button id="btn-skip-practice" type="button" class="btn outline">Pomiń trening (podgląd badacza)</button>` : ''}
+            ${isDemo && allowSkipPractice ? '<button id="btn-skip-practice" type="button" class="btn outline">Pomiń trening (podgląd badacza)</button>' : ''}
           </div>
         </div>
       </div>
@@ -86,8 +86,8 @@ export function startFlankerFlow({
             Próby mylące (różne strzałki): <strong>${evalRes.incongCorrect} / ${evalRes.incongTotal}</strong> (wymagane min. ${evalRes.minIncong})
           </div>
           <p><strong>Pamiętaj:</strong> klikaj kierunek <strong>TYLKO ŚRODKOWEJ</strong> strzałki — ignoruj cztery strzałki po bokach.</p>
-          <div style="text-align:center;font-family:ui-monospace,monospace;font-size:1.55rem;font-weight:800;letter-spacing:0.14em;margin:10px 0 14px">
-            → → <span style="color:#2563eb;text-decoration:underline">←</span> → → &nbsp;=&nbsp; <strong>←</strong>
+          <div class="fl-example fl-example-sm">
+            → → <span class="fl-target">←</span> → → &nbsp;=&nbsp; <strong>←</strong>
           </div>
           ${canRetry
             ? `<button id="btn-retry-practice" type="button" class="btn">Powtórz trening (podejście ${practiceAttempts + 1} z ${maxAttempts})</button>`
@@ -122,13 +122,13 @@ export function startFlankerFlow({
     app.innerHTML = `
       <div class="wrap">
         <div class="card">
-          <h1 style="text-align:center">${practicePassed ? 'Trening zaliczony!' : 'Przejście do testu właściwego'}</h1>
+          <h1 class="text-center">${practicePassed ? 'Trening zaliczony!' : 'Przejście do testu właściwego'}</h1>
           <div class="alert warn">
             Za chwilę rozpocznie się test właściwy — reaguj <strong>jak najszybciej i jak najdokładniej</strong> na środkową strzałkę: za poprawną odpowiedź <strong>+1 pkt</strong>, za błąd lub brak reakcji <strong>−1 pkt</strong>. Liczy się wynik końcowy.
           </div>
           <p class="sub">Podczas testu nie będzie już komunikatów o poprawności — pracuj bez przerwy aż do zakończenia czasu.</p>
           ${isDemo ? `
-            <div class="field" style="margin-bottom:14px">
+            <div class="field mb-14">
               <label class="q">Czas trwania w trybie Demo:</label>
               <div class="opt-grid cols-2">
                 <button type="button" id="dur-full" class="opt-btn ${defaultQuick ? '' : 'selected'}">Pełny test (${fullSec} s)</button>

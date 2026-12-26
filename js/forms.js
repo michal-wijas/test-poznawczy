@@ -1,9 +1,16 @@
 // ============================================================================
-// js/forms.js — Formularze T0 i T1 (kod SGIC + Powtórz kod, detekcja WebView,
-// spinner + beforeunload, symulacja 15 min i debriefing wyłącznie w trybie Demo)
+// js/forms.js — Formularze T0 i T1 (kod niebiograficzny K5b, nota etyczna/RODO,
+// detekcja WebView, ekran oczekiwania z backupem cid, czyszczenie po T1)
 // ============================================================================
-import { normalizeSgic, isValidSgic, computeArousal } from './stats.js';
-import { loadMeta, saveMeta } from './storage.js';
+import { computeArousal, parseK5bCode, roundIsoToMinute } from './stats.js';
+import {
+  clearMeta,
+  getUrlClientId,
+  loadMeta,
+  resetParticipantMeta,
+  saveMeta
+} from './storage.js';
+import { getK5bIconLabel, mountK5bPicker } from './icons.js';
 import { startFlankerFlow } from './flanker.js';
 
 export function detectInAppWebView(ua = navigator.userAgent || '') {
@@ -15,7 +22,7 @@ function webViewBannerHTML() {
   return `
     <div class="alert warn" role="note">
       <strong>Otwarto w przeglądarce aplikacji (np. Messenger / Teams):</strong>
-      otwórz ten link w systemowej przeglądarce (<strong>Chrome</strong> lub <strong>Safari</strong> — menu ⋮ / „Otwórz w przeglądarce”), aby zapisać ciągłość sesji między częścią 1 i 2.
+      otwórz ten link w systemowej przeglądarce (<strong>Chrome</strong> lub <strong>Safari</strong> — menu ⋮ / „Otwórz w przeglądarce”), aby zachować ciągłość sesji między częścią 1 i 2.
     </div>
   `;
 }
@@ -89,36 +96,40 @@ async function sendWithUiGuard(sendFn, btnSend, sendingBox, sendingMsg) {
   }
 }
 
-function sgicFieldHTML(idPrefix, labelText, initialCode = '') {
-  return `
-    <div class="field">
-      <label class="q" for="${idPrefix}-code">${labelText}</label>
-      <div class="sgic-pair">
-        <div>
-          <input id="${idPrefix}-code" type="text" maxlength="5" placeholder="np. AN057" value="${initialCode}" autocomplete="off" autocapitalize="characters" spellcheck="false" />
-        </div>
-        <div>
-          <input id="${idPrefix}-code-confirm" type="text" maxlength="5" placeholder="Powtórz kod" value="${initialCode}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Powtórz anonimowy kod" />
-        </div>
-      </div>
-      <div class="sgic-hint">
-        Format (5 znaków): <strong>2 pierwsze litery imienia matki</strong> + <strong>dzień Twoich urodzin (01–31, bez miesiąca)</strong> + <strong>ostatnia cyfra nr telefonu</strong> (np. Anna, 5. dzień, …7 → <code>AN057</code>).<br>
-        Polskie znaki są automatycznie zamieniane (np. Ł→L). Jeśli wolisz, zamiast inicjałów matki możesz użyć dowolnych 2 stałych liter, które łatwo zapamiętasz w obu częściach badania.
-      </div>
-    </div>
-  `;
+function updateUrlQuery(mutator) {
+  try {
+    const url = new URL(window.location.href);
+    mutator(url.searchParams);
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  } catch (_) { /* ignore */ }
 }
 
-function validateSgicPair(codeInput, confirmInput) {
-  const code = normalizeSgic(codeInput.value);
-  const confirm = normalizeSgic(confirmInput.value);
-  codeInput.value = code;
-  confirmInput.value = confirm;
-  if (!isValidSgic(code)) {
-    return { ok: false, error: 'Wpisz poprawny 5-znakowy kod: 2 litery + dzień 01–31 + 1 cyfra (np. AN057).' };
+function buildStageQuery(nextStage, cid = '') {
+  const params = new URLSearchParams(window.location.search);
+  params.set('etap', nextStage);
+  if (cid) params.set('cid', cid);
+  else params.delete('cid');
+  params.delete('podglad');
+  params.delete('tryb');
+  return '?' + params.toString() + window.location.hash;
+}
+
+function formatCodeHuman(canonicalCode) {
+  const parsed = parseK5bCode(canonicalCode);
+  if (!parsed) return String(canonicalCode || '');
+  return `${parsed.icons.map(getK5bIconLabel).join(' → ')} · liczba ${parsed.num}`;
+}
+
+function validateK5bSelection(picker) {
+  if (picker.getIcons().length !== 3) {
+    return { ok: false, error: 'Wybierz dokładnie 3 różne ikony z siatki powyżej.' };
   }
-  if (code !== confirm) {
-    return { ok: false, error: 'Oba pola kodu muszą być identyczne — sprawdź, czy nie ma literówki.' };
+  if (picker.getNumber() === null) {
+    return { ok: false, error: 'Wpisz ulubioną liczbę całkowitą od 1 do 99 (bez daty urodzenia).' };
+  }
+  const code = picker.getCode();
+  if (!code) {
+    return { ok: false, error: 'Sprawdź wybrany kod (3 różne ikony i liczba 1–99).' };
   }
   return { ok: true, code };
 }
@@ -126,13 +137,18 @@ function validateSgicPair(codeInput, confirmInput) {
 // ============================================================================
 // ETAP T0 — POMIAR BAZOWY
 // ============================================================================
-export function renderT0({ app, config, storage, sessionId, onNavigate }) {
+export function renderT0({ app, config, storage, sessionId, demoUi = null, onNavigate }) {
   const isDemo = config.mode === 'demo';
-  const meta = loadMeta();
+  const ns = storage.namespace;
+  const meta = loadMeta(ns, getUrlClientId());
+  const validGroups = new Set(config.groups.map((g) => g.key));
+  const initialGroup = validGroups.has(meta.group) ? meta.group : '';
+  const initialParsed = parseK5bCode(meta.code);
+
   const state = {
     client_id: meta.client_id,
-    code: meta.code || '',
-    group: meta.group || '',
+    code: initialParsed ? initialParsed.canonical : '',
+    group: initialGroup,
     coffee_freq: '',
     caffeine_today: '',
     energy_t0: null,
@@ -145,9 +161,13 @@ export function renderT0({ app, config, storage, sessionId, onNavigate }) {
       <div class="card">
         ${webViewBannerHTML()}
         <h1>Stymulanty a funkcje poznawcze – cz. 1</h1>
-        <p class="sub">Krótki, anonimowy pomiar bazowy (ok. 30 sekund). Wypełnij przed wypiciem napoju.</p>
+        <p class="sub">Krótki pomiar bazowy (ok. 30 sekund). Wypełnij przed wypiciem napoju.</p>
 
-        ${sgicFieldHTML('t0', '1. Utwórz swój anonimowy kod (służy wyłącznie do połączenia części 1 i 2):', state.code)}
+        <div class="alert info t0-ethics-box" role="note">
+          <strong>Informacja o udziale:</strong> udział w ćwiczeniu (zarówno w napoju, jak i w ankiecie) jest całkowicie dobrowolny, nie wpływa na ocenę ani obecność i możesz go przerwać w dowolnym momencie. Pomiar jest <strong>kodowany (bez imienia i nazwiska)</strong>, służy wyłącznie do omówienia na dzisiejszych zajęciach, a surowe wpisy są usuwane po zajęciach.
+        </div>
+
+        <div id="t0-k5b-mount"></div>
 
         <div class="field">
           <label class="q">2. Twoja grupa w badaniu:</label>
@@ -181,13 +201,22 @@ export function renderT0({ app, config, storage, sessionId, onNavigate }) {
           <div id="sending-msg"></div>
         </div>
         <button id="btn-send-t0" type="button" class="btn">Wyślij część 1</button>
+        <div class="reset-device-row">
+          <button id="btn-new-person-t0" type="button" class="btn-link-subtle">Nowa osoba na tym telefonie</button>
+        </div>
       </div>
     </div>
   `;
 
+  const picker = mountK5bPicker({
+    container: document.getElementById('t0-k5b-mount'),
+    idPrefix: 't0',
+    headingText: '1. Utwórz niebiograficzny kod sesji (służy wyłącznie do połączenia części 1 i 2):',
+    initialIcons: initialParsed ? initialParsed.icons : [],
+    initialNum: initialParsed ? initialParsed.num : ''
+  });
+
   bindInteractiveButtons(app, state);
-  const codeInput = document.getElementById('t0-code');
-  const confirmInput = document.getElementById('t0-code-confirm');
   const errBox = document.getElementById('err-box');
   const sendingBox = document.getElementById('sending-box');
   const sendingMsg = document.getElementById('sending-msg');
@@ -199,15 +228,15 @@ export function renderT0({ app, config, storage, sessionId, onNavigate }) {
     errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
-  [codeInput, confirmInput].forEach((inp) => {
-    inp.addEventListener('blur', () => {
-      inp.value = normalizeSgic(inp.value);
-    });
+  document.getElementById('btn-new-person-t0').addEventListener('click', () => {
+    resetParticipantMeta(ns);
+    updateUrlQuery((sp) => sp.delete('cid'));
+    renderT0({ app, config, storage, sessionId, demoUi, onNavigate });
   });
 
   btnSend.addEventListener('click', async () => {
     errBox.classList.add('hidden');
-    const codeCheck = validateSgicPair(codeInput, confirmInput);
+    const codeCheck = validateK5bSelection(picker);
     if (!codeCheck.ok) return showErr(codeCheck.error);
     state.code = codeCheck.code;
 
@@ -218,11 +247,11 @@ export function renderT0({ app, config, storage, sessionId, onNavigate }) {
     if (!state.focus_t0) return showErr('Oceń swoją zdolność skupienia (1–10).');
     if (!state.sleepiness_t0) return showErr('Oceń swój poziom senności (1–10).');
 
-    saveMeta({ client_id: state.client_id, code: state.code, group: state.group });
+    saveMeta({ client_id: state.client_id, code: state.code, group: state.group }, ns);
 
     const payload = {
       session_id: sessionId,
-      client_ts: new Date().toISOString(),
+      client_ts: roundIsoToMinute(new Date()),
       client_id: state.client_id,
       code: state.code,
       group: state.group,
@@ -236,36 +265,75 @@ export function renderT0({ app, config, storage, sessionId, onNavigate }) {
 
     try {
       await sendWithUiGuard(() => storage.submitT0(payload), btnSend, sendingBox, sendingMsg);
-      app.innerHTML = `
-        <div class="wrap">
-          <div class="card">
-            <div class="alert ok">
-              <strong>Gotowe! Część 1 została zapisana.</strong>
-            </div>
-            <p>Twój kod SGIC: <strong>${state.code}</strong> | Grupa: <strong>${state.group}</strong></p>
-            <p class="sub" style="margin-bottom:0">${
-              state.group === 'Bez napoju'
-                ? 'Możesz zamknąć tę kartę — wrócimy do części 2 na początku prezentacji.'
-                : 'Możesz teraz podejść po swój kubek napoju i wypić go w ciągu najbliższych 15 minut. Do części 2 wrócimy na początku prezentacji.'
-            }</p>
-          </div>
-          ${isDemo ? `
-            <div class="demo-stage-panel">
-              <div class="demo-stage-tag">Tryb Demo · poza widokiem uczestnika</div>
-              <p class="demo-stage-desc">Na tym ekranie kończy się Część 1 dla studenta na sali (następuje 15–20 min przerwy). Kliknij poniżej, aby zasymulować upływ 15 minut i przejść do Części 2.</p>
-              <button id="btn-sim-15m" type="button" class="btn">Symuluj upływ 15 min i przejdź do Części 2 →</button>
-            </div>
-          ` : ''}
-        </div>
-      `;
 
-      const simBtn = document.getElementById('btn-sim-15m');
-      if (simBtn) {
-        simBtn.addEventListener('click', () => {
-          storage.shiftDemoT0Timestamp(state.client_id, 15);
-          onNavigate('?etap=t1&tryb=uczestnik');
-        });
+      // Backup client_id w pasku adresu na wypadek przeładowania karty w tle
+      updateUrlQuery((sp) => {
+        sp.set('etap', 't0');
+        sp.set('cid', state.client_id);
+      });
+
+      const wrap = document.createElement('div');
+      wrap.className = 'wrap';
+
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      const okAlert = document.createElement('div');
+      okAlert.className = 'alert ok';
+      const okStrong = document.createElement('strong');
+      okStrong.textContent = 'Gotowe! Część 1 została zapisana.';
+      okAlert.appendChild(okStrong);
+
+      const summaryP = document.createElement('p');
+      summaryP.appendChild(document.createTextNode('Twój kod: '));
+      const codeStrong = document.createElement('strong');
+      codeStrong.textContent = formatCodeHuman(state.code);
+      summaryP.appendChild(codeStrong);
+      summaryP.appendChild(document.createTextNode(' | Grupa: '));
+      const grpStrong = document.createElement('strong');
+      grpStrong.textContent = state.group;
+      summaryP.appendChild(grpStrong);
+
+      const waitP = document.createElement('p');
+      waitP.className = 'sub';
+      waitP.textContent = state.group === 'Bez napoju'
+        ? 'Zostaw tę kartę otwartą w tle — wrócimy do części 2 na sygnał prowadzącego.'
+        : 'Możesz teraz podejść po swój kubek napoju i wypić go w ciągu najbliższych 15 minut. Zostaw tę kartę otwartą — przejdziemy do części 2 na sygnał prowadzącego.';
+
+      const nextBtn = document.createElement('button');
+      nextBtn.id = 'btn-go-t1-wait';
+      nextBtn.type = 'button';
+      nextBtn.className = 'btn';
+      nextBtn.textContent = 'Przejdź do Części 2 (na sygnał prowadzącego)';
+      nextBtn.addEventListener('click', () => {
+        onNavigate(buildStageQuery('t1', state.client_id));
+      });
+
+      const resetRow = document.createElement('div');
+      resetRow.className = 'reset-device-row';
+      const newPersonBtn = document.createElement('button');
+      newPersonBtn.type = 'button';
+      newPersonBtn.className = 'btn-link-subtle';
+      newPersonBtn.textContent = 'Nowa osoba na tym telefonie';
+      newPersonBtn.addEventListener('click', () => {
+        resetParticipantMeta(ns);
+        updateUrlQuery((sp) => sp.delete('cid'));
+        renderT0({ app, config, storage, sessionId, demoUi, onNavigate });
+      });
+      resetRow.appendChild(newPersonBtn);
+
+      card.appendChild(okAlert);
+      card.appendChild(summaryP);
+      card.appendChild(waitP);
+      card.appendChild(nextBtn);
+      card.appendChild(resetRow);
+      wrap.appendChild(card);
+
+      if (isDemo && demoUi) {
+        demoUi.mountDemoT0Panel({ wrapEl: wrap, clientId: state.client_id, storage, onNavigate });
       }
+
+      app.replaceChildren(wrap);
     } catch (err) {
       sendingBox.classList.add('hidden');
       showErr(err.message);
@@ -276,18 +344,21 @@ export function renderT0({ app, config, storage, sessionId, onNavigate }) {
 }
 
 // ============================================================================
-// ETAP T1 — FLANKER + SKALE KOŃCOWE (+ DEBRIEFING W TRYBIE DEMO)
+// ETAP T1 — FLANKER + SKALE KOŃCOWE
 // ============================================================================
-export function renderT1({ app, config, storage, sessionId, allowSkipPractice = false, onNavigate }) {
+export function renderT1({ app, config, storage, sessionId, allowSkipPractice = false, demoUi = null, onNavigate }) {
   const isDemo = config.mode === 'demo';
-  const meta = loadMeta();
+  const ns = storage.namespace;
+  const meta = loadMeta(ns, getUrlClientId());
+  const validGroups = new Set(config.groups.map((g) => g.key));
   const demoT0 = isDemo ? storage.getVisitorT0(meta.client_id) : null;
   const rememberedCode = (demoT0 && demoT0.code) || meta.code || '';
-  const rememberedGroup = (demoT0 && demoT0.group) || meta.group || '';
+  const rememberedGroupRaw = (demoT0 && demoT0.group) || meta.group || '';
+  const rememberedGroup = validGroups.has(rememberedGroupRaw) ? rememberedGroupRaw : '';
 
   const state = {
     client_id: meta.client_id,
-    code: isDemo ? '' : (meta.code || ''),
+    code: '',
     group: rememberedGroup,
     flanker: null,
     perf_subj: null,
@@ -306,14 +377,8 @@ export function renderT1({ app, config, storage, sessionId, allowSkipPractice = 
           <h1>Stymulanty a funkcje poznawcze – cz. 2</h1>
           <p class="sub">Krótkie zadanie uwagi selektywnej (trening + test właściwy) oraz kilka skal końcowych.</p>
 
-          ${isDemo && rememberedCode ? `
-            <div class="sgic-quickfill">
-              <span>Przypomnienie z cz. 1 (Demo): kod <strong>${rememberedCode}</strong>${rememberedGroup ? ` · grupa <strong>${rememberedGroup}</strong>` : ''}</span>
-              <button id="btn-quickfill-sgic" type="button" class="btn-sm">Uzupełnij kod z cz. 1</button>
-            </div>
-          ` : ''}
-
-          ${sgicFieldHTML('t1', '1. Wpisz swój anonimowy kod SGIC (taki sam jak w części 1):', state.code)}
+          <div id="t1-demo-quickfill-slot"></div>
+          <div id="t1-k5b-mount"></div>
 
           <div class="field">
             <label class="q">2. Potwierdź swoją grupę z początku zajęć:</label>
@@ -325,39 +390,49 @@ export function renderT1({ app, config, storage, sessionId, allowSkipPractice = 
 
           <div id="err-box" class="alert err hidden"></div>
           <button id="btn-to-instr" type="button" class="btn">Dalej – instrukcja zadania</button>
+          <div class="reset-device-row">
+            <button id="btn-new-person-t1" type="button" class="btn-link-subtle">Nowa osoba na tym telefonie</button>
+          </div>
         </div>
       </div>
     `;
 
-    bindInteractiveButtons(app, state);
-    const codeInput = document.getElementById('t1-code');
-    const confirmInput = document.getElementById('t1-code-confirm');
-    const errBox = document.getElementById('err-box');
-
-    [codeInput, confirmInput].forEach((inp) => {
-      inp.addEventListener('blur', () => {
-        inp.value = normalizeSgic(inp.value);
-      });
+    const picker = mountK5bPicker({
+      container: document.getElementById('t1-k5b-mount'),
+      idPrefix: 't1',
+      headingText: '1. Wybierz swój kod sesji z części 1 (te same 3 ikony i ta sama liczba):'
     });
 
-    const qfBtn = document.getElementById('btn-quickfill-sgic');
-    if (qfBtn && rememberedCode) {
-      qfBtn.addEventListener('click', () => {
-        codeInput.value = rememberedCode;
-        confirmInput.value = rememberedCode;
-        state.code = rememberedCode;
-        if (rememberedGroup) {
-          state.group = rememberedGroup;
-          app.querySelectorAll('[data-opt="group"]').forEach((b) => {
-            b.classList.toggle('selected', b.dataset.val === rememberedGroup);
-          });
+    bindInteractiveButtons(app, state);
+    const errBox = document.getElementById('err-box');
+
+    if (isDemo && demoUi && rememberedCode) {
+      demoUi.mountDemoT1Quickfill({
+        slotEl: document.getElementById('t1-demo-quickfill-slot'),
+        rememberedCode,
+        rememberedGroup,
+        onQuickfill: (parsed, grp) => {
+          picker.setSelection(parsed.icons, parsed.num);
+          state.code = parsed.canonical;
+          if (grp && validGroups.has(grp)) {
+            state.group = grp;
+            app.querySelectorAll('[data-opt="group"]').forEach((b) => {
+              b.classList.toggle('selected', b.dataset.val === grp);
+            });
+          }
         }
       });
     }
 
+    document.getElementById('btn-new-person-t1').addEventListener('click', () => {
+      resetParticipantMeta(ns);
+      updateUrlQuery((sp) => sp.delete('cid'));
+      renderT1({ app, config, storage, sessionId, allowSkipPractice, demoUi, onNavigate });
+    });
+
     document.getElementById('btn-to-instr').addEventListener('click', () => {
       errBox.classList.add('hidden');
-      const codeCheck = validateSgicPair(codeInput, confirmInput);
+      const codeCheck = validateK5bSelection(picker);
       if (!codeCheck.ok) {
         errBox.textContent = codeCheck.error;
         errBox.classList.remove('hidden');
@@ -369,7 +444,7 @@ export function renderT1({ app, config, storage, sessionId, allowSkipPractice = 
         errBox.classList.remove('hidden');
         return;
       }
-      saveMeta({ client_id: state.client_id, code: state.code, group: state.group });
+      saveMeta({ client_id: state.client_id, code: state.code, group: state.group }, ns);
       startFlankerFlow({
         app,
         config,
@@ -465,7 +540,7 @@ export function renderT1({ app, config, storage, sessionId, allowSkipPractice = 
 
       const payload = {
         session_id: sessionId,
-        client_ts: new Date().toISOString(),
+        client_ts: roundIsoToMinute(new Date()),
         client_id: state.client_id,
         code: state.code,
         group: state.group,
@@ -482,79 +557,75 @@ export function renderT1({ app, config, storage, sessionId, allowSkipPractice = 
       try {
         await sendWithUiGuard(() => storage.submitT1(payload), btnSend, sendingBox, sendingMsg);
 
+        // Higiena urządzenia: czyszczenie meta z localStorage i cid z URL po wysłaniu T1
+        clearMeta(ns);
+        updateUrlQuery((sp) => sp.delete('cid'));
+
         const fl = state.flanker || {};
         const medRtText = typeof fl.flanker_med_rt_ms === 'number' && Number.isFinite(fl.flanker_med_rt_ms)
           ? `${fl.flanker_med_rt_ms}\u00A0ms`
           : '–';
 
-        const debriefContentHTML = (tagText) => `
-          <div class="demo-stage-tag">${tagText}</div>
-          <p style="margin-bottom:8px">W tym eksperymencie dydaktycznym kawa podawana grupie „Kawa” jest w rzeczywistości <strong>kawą bezkofeinową (placebo)</strong>. Demonstracja zestawia wpływ <strong>manipulacji oczekiwaniami</strong> (subiektywne poczucie pobudzenia i samoocena sprawności) z <strong>behawioralnym wykonaniem zmodyfikowanego zadania Flankera</strong>.</p>
-          <p class="demo-stage-desc">Twój wynik został dopisany lokalnie do przykładowej sesji Demo — możesz go teraz zobaczyć na wykresach grupowych.</p>
-          <div class="opt-grid" style="gap:8px">
-            <button id="btn-go-dash" type="button" class="btn">Otwórz panel wyników (z Twoim wynikiem) →</button>
-            <button id="btn-go-method" type="button" class="btn outline">Metodologia i omówienie badania</button>
-          </div>
-        `;
+        const wrap = document.createElement('div');
+        wrap.className = 'wrap';
 
-        const bindDemoNav = () => {
-          const goDash = document.getElementById('btn-go-dash');
-          if (goDash) goDash.addEventListener('click', () => onNavigate('?etap=wyniki'));
-          const goMethod = document.getElementById('btn-go-method');
-          if (goMethod) goMethod.addEventListener('click', () => onNavigate('?etap=metodologia'));
-        };
+        const card = document.createElement('div');
+        card.className = 'card';
 
-        app.innerHTML = `
-          <div class="wrap">
-            <div class="card">
-              <div class="alert ok">
-                <strong>Dziękujemy! Twoje wyniki zostały zapisane.</strong>
-              </div>
-              <div class="result-box">
-                <div class="result-title">Twój wynik w zadaniu uwagi</div>
-                <div class="result-grid">
-                  <div class="result-item">
-                    <div class="result-val">${fl.flanker_net}\u00A0pkt</div>
-                    <div class="result-lbl">Wynik końcowy</div>
-                  </div>
-                  <div class="result-item">
-                    <div class="result-val">${fl.flanker_acc_pct}%</div>
-                    <div class="result-lbl">Trafność</div>
-                  </div>
-                  <div class="result-item">
-                    <div class="result-val">${medRtText}</div>
-                    <div class="result-lbl">Mediana czasu reakcji</div>
-                  </div>
-                </div>
-              </div>
-              <p class="sub" style="text-align:center">Zachowaj wynik dla siebie — za chwilę porównamy go ze średnimi na ekranie.</p>
-              <p style="margin-bottom:0;text-align:center">Możesz już odłożyć telefon.</p>
-            </div>
-            ${isDemo ? `
-              <div id="demo-end-panel" class="demo-stage-panel">
-                ${allowSkipPractice ? debriefContentHTML('Tryb Demo · podgląd badacza') : `
-                  <div class="demo-stage-tag">Tryb Demo · poza widokiem uczestnika</div>
-                  <p class="demo-stage-desc">Dokładnie na tym ekranie kończy badanie student na sali — bez ujawniania celu eksperymentu ani dostępu do wyników grupy.</p>
-                  <button id="btn-reveal-debrief" type="button" class="btn secondary">Wyjdź z roli uczestnika: odkryj debriefing i swój wynik →</button>
-                `}
-              </div>
-            ` : ''}
-          </div>
-        `;
+        const okAlert = document.createElement('div');
+        okAlert.className = 'alert ok';
+        const okStrong = document.createElement('strong');
+        okStrong.textContent = 'Dziękujemy! Twoje wyniki zostały zapisane.';
+        okAlert.appendChild(okStrong);
 
-        if (isDemo && allowSkipPractice) {
-          bindDemoNav();
-        } else {
-          const revealBtn = document.getElementById('btn-reveal-debrief');
-          const demoPanel = document.getElementById('demo-end-panel');
-          if (revealBtn && demoPanel) {
-            revealBtn.addEventListener('click', () => {
-              demoPanel.innerHTML = debriefContentHTML('Tryb Demo · ujawnienie procedury (debriefing)');
-              bindDemoNav();
-              demoPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            });
-          }
+        const resBox = document.createElement('div');
+        resBox.className = 'result-box';
+        const resTitle = document.createElement('div');
+        resTitle.className = 'result-title';
+        resTitle.textContent = 'Twój wynik w zadaniu uwagi';
+
+        const resGrid = document.createElement('div');
+        resGrid.className = 'result-grid';
+        const metrics = [
+          [`${fl.flanker_net}\u00A0pkt`, 'Wynik końcowy'],
+          [`${fl.flanker_acc_pct}%`, 'Trafność'],
+          [medRtText, 'Mediana czasu reakcji']
+        ];
+        for (const [valStr, lblStr] of metrics) {
+          const item = document.createElement('div');
+          item.className = 'result-item';
+          const vEl = document.createElement('div');
+          vEl.className = 'result-val';
+          vEl.textContent = valStr;
+          const lEl = document.createElement('div');
+          lEl.className = 'result-lbl';
+          lEl.textContent = lblStr;
+          item.appendChild(vEl);
+          item.appendChild(lEl);
+          resGrid.appendChild(item);
         }
+        resBox.appendChild(resTitle);
+        resBox.appendChild(resGrid);
+
+        const pSub = document.createElement('p');
+        pSub.className = 'sub text-center';
+        pSub.textContent = 'Zachowaj wynik dla siebie — za chwilę porównamy go ze średnimi na ekranie.';
+
+        const pEnd = document.createElement('p');
+        pEnd.className = 'mb-0 text-center';
+        pEnd.textContent = 'Możesz już odłożyć telefon.';
+
+        card.appendChild(okAlert);
+        card.appendChild(resBox);
+        card.appendChild(pSub);
+        card.appendChild(pEnd);
+        wrap.appendChild(card);
+
+        if (isDemo && demoUi) {
+          demoUi.mountDemoT1EndPanel({ wrapEl: wrap, allowSkipPractice, onNavigate });
+        }
+
+        app.replaceChildren(wrap);
       } catch (err) {
         sendingBox.classList.add('hidden');
         showErr(err.message);

@@ -13,16 +13,25 @@ set.seed(20261209)
 
 clamp <- function(x, lo, hi) pmax(lo, pmin(hi, x))
 
-make_sgic <- function(i) {
-  prefixes <- c("AN", "MA", "KA", "JO", "AG", "EW", "MO", "BA", "DO", "EL", "IZ", "JU", "LU", "PA", "SY", "ZA")
-  p <- prefixes[((i - 1) %% length(prefixes)) + 1]
-  day <- sprintf("%02d", ((i * 7 + 3) %% 28) + 1)
-  dig <- as.character((i * 3 + 1) %% 10)
-  paste0(p, day, dig)
+make_k5b <- function(i) {
+  icons <- c(
+    "KOT", "RAK", "KLU", "SLN",
+    "ROW", "SOW", "GOR", "GIT",
+    "PAR", "PAL", "ZOL", "LOD",
+    "ZEG", "KRN", "BAL", "LIS"
+  )
+  n <- length(icons)
+  i1 <- ((i - 1) %% n) + 1
+  i2 <- ((i * 5 + 2) %% n) + 1
+  if (i2 == i1) i2 <- (i2 %% n) + 1
+  i3 <- ((i * 11 + 6) %% n) + 1
+  while (i3 == i1 || i3 == i2) i3 <- (i3 %% n) + 1
+  num <- ((i * 17 + 5) %% 99) + 1
+  sprintf("%s-%s-%s-%d", icons[i1], icons[i2], icons[i3], num)
 }
 
 iso_utc <- function(base_posix, offset_sec) {
-  format(base_posix + offset_sec, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  format(base_posix + offset_sec, "%Y-%m-%dT%H:%M:00Z", tz = "UTC")
 }
 
 calc_arousal <- function(e, f, s) {
@@ -53,8 +62,8 @@ cue_pool <- c(
 
 for (i in seq_along(groups_main)) {
   g <- groups_main[i]
-  cid <- sprintf("cid_demo_%02d", i)
-  code <- make_sgic(i)
+  cid <- sprintf("cid_demo_%03d", i)
+  code <- make_k5b(i)
   t0_offset <- round(runif(1, 0, 120))
   elapsed_min <- runif(1, 16, 24)
   t1_offset <- t0_offset + round(elapsed_min * 60)
@@ -200,8 +209,8 @@ edge_specs <- list(
 )
 
 for (spec in edge_specs) {
-  cid <- sprintf("cid_edge_%02d", spec$idx)
-  code <- make_sgic(spec$idx)
+  cid <- sprintf("cid_edge_%03d", spec$idx)
+  code <- make_k5b(spec$idx)
   answered <- spec$correct + spec$wrong
   total <- answered + spec$timeouts
   net <- spec$correct - spec$wrong - spec$timeouts
@@ -262,7 +271,7 @@ t0_list[[length(t0_list) + 1]] <- list(
   session_id = "2026-12-09",
   client_ts = iso_utc(base_time, 145),
   client_id = "cid_unpaired_t0",
-  code = "KR042",
+  code = "KOT-SLN-ZEG-42",
   group = "Woda",
   coffee_freq = "Codziennie",
   caffeine_today = "Nie",
@@ -276,7 +285,7 @@ t1_list[[length(t1_list) + 1]] <- list(
   session_id = "2026-12-09",
   client_ts = iso_utc(base_time, 1360),
   client_id = "cid_unpaired_t1",
-  code = "KR049",
+  code = "KOT-SLN-ZEG-49",
   group = "Woda",
   practice_attempts = 1L,
   practice_passed = TRUE,
@@ -305,8 +314,8 @@ t1_list[[length(t1_list) + 1]] <- list(
 t0_list[[length(t0_list) + 1]] <- list(
   session_id = "2026-12-10",
   client_ts = iso_utc(next_day_time, 0),
-  client_id = "cid_late_01",
-  code = "OL083",
+  client_id = "cid_late_001",
+  code = "LIS-PAL-BAL-83",
   group = "Kawa",
   coffee_freq = "Codziennie",
   caffeine_today = "Tak",
@@ -319,8 +328,8 @@ t0_list[[length(t0_list) + 1]] <- list(
 t1_list[[length(t1_list) + 1]] <- list(
   session_id = "2026-12-10",
   client_ts = iso_utc(next_day_time, 1200),
-  client_id = "cid_late_01",
-  code = "OL083",
+  client_id = "cid_late_001",
+  code = "LIS-PAL-BAL-83",
   group = "Kawa",
   practice_attempts = 1L,
   practice_passed = TRUE,

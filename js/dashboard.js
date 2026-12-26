@@ -1,39 +1,73 @@
 // ============================================================================
-// js/dashboard.js — Dashboard na żywo (Wariant B: odsłanianie 1 → 2 → 3)
-// Z bramką hasła w trybie Live, paskiem diagnostycznym parowania, medianą elapsed_min,
-// filtrem jakości Flankera z licznikiem wykluczeń na grupę, spójną próbą, sesjami i kill-switchem
+// js/dashboard.js — Panel wyników na żywo (Wariant B: odsłanianie 1 → 2 → 3)
+// Ładowany leniwie (0 KB na telefonach studentów), z lokalnym Chart.js (lazy),
+// pełnym renderowaniem DOM/textContent (zero Stored XSS), przyciskiem Wyloguj
+// i wyłącznie techniczno-operacyjnym raportem dla formularza B1.
 // ============================================================================
-import { fmt, mean, pairAndAggregate, buildAnonymousSessionSummary } from './stats.js';
+import {
+  buildAnonymousSessionSummary,
+  fmt,
+  isValidSessionId,
+  mean,
+  pairAndAggregate,
+  sanitizeCoffeeCues
+} from './stats.js';
 import { getAdminKey, setAdminKey, clearAdminKey } from './storage.js';
 
 const FEEDBACK_FORM_URL = 'https://forms.gle/u5rdB97vwg2FbgnL8';
+let chartJsLoadPromise = null;
 
-export function initDashboard({ app, config, storage }) {
+function ensureChartJsLoaded() {
+  if (typeof window !== 'undefined' && typeof window.Chart === 'function') {
+    return Promise.resolve(window.Chart);
+  }
+  if (!chartJsLoadPromise) {
+    chartJsLoadPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = './vendor/chart.umd.min.js';
+      script.async = true;
+      script.onload = () => {
+        if (typeof window.Chart === 'function') resolve(window.Chart);
+        else reject(new Error('Nie udało się zainicjalizować biblioteki wykresów (Chart.js).'));
+      };
+      script.onerror = () => {
+        chartJsLoadPromise = null;
+        reject(new Error('Nie udało się wczytać lokalnej biblioteki wykresów (./vendor/chart.umd.min.js).'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return chartJsLoadPromise;
+}
+
+export async function initDashboard({ app, config, storage }) {
+  const ns = storage.namespace;
   if (!storage.requiresAuth()) {
-    renderDashboard({ app, config, storage, adminKey: '', initialData: null });
+    await renderDashboard({ app, config, storage, adminKey: '', initialData: null });
     return;
   }
 
-  const savedKey = getAdminKey();
+  const savedKey = getAdminKey(ns);
   if (!savedKey) {
     renderDashboardLogin({ app, config, storage });
     return;
   }
-  renderDashboard({ app, config, storage, adminKey: savedKey, initialData: null });
+  await renderDashboard({ app, config, storage, adminKey: savedKey, initialData: null });
 }
 
 function renderDashboardLogin({ app, config, storage, initialError = '' }) {
+  const ns = storage.namespace;
   app.innerHTML = `
     <div class="wrap">
       <div class="card">
         <h1>Panel wyników – logowanie</h1>
-        <p class="sub">Dostęp wyłącznie dla prowadzącego badanie.</p>
+        <p class="sub">Dostęp wyłącznie dla prowadzącego badanie (hasło z komórki <code>START!B2</code>).</p>
         <form id="admin-login-form" autocomplete="off">
           <div class="field">
             <label class="q" for="inp-admin-key">Hasło dostępu</label>
-            <input id="inp-admin-key" type="password" placeholder="Wpisz hasło prowadzącego" autocomplete="current-password" />
+            <input id="inp-admin-key" type="password" placeholder="Wpisz hasło prowadzącego" autocomplete="one-time-code" />
           </div>
-          <div id="login-err" class="alert err ${initialError ? '' : 'hidden'}">${initialError}</div>
+          <div id="login-err" class="alert err hidden"></div>
           <button id="btn-admin-login" type="submit" class="btn">Otwórz panel</button>
         </form>
       </div>
@@ -50,6 +84,10 @@ function renderDashboardLogin({ app, config, storage, initialError = '' }) {
     errBox.classList.remove('hidden');
   };
 
+  if (initialError) {
+    showErr(initialError);
+  }
+
   keyInput.focus();
 
   form.addEventListener('submit', async (e) => {
@@ -62,12 +100,12 @@ function renderDashboardLogin({ app, config, storage, initialError = '' }) {
     btnLogin.textContent = 'Sprawdzanie…';
     try {
       const data = await storage.fetchDataset(key);
-      setAdminKey(key);
-      renderDashboard({ app, config, storage, adminKey: key, initialData: data });
+      setAdminKey(key, ns);
+      await renderDashboard({ app, config, storage, adminKey: key, initialData: data });
     } catch (err) {
       if (err && err.authFailed) {
-        clearAdminKey();
-        showErr('Błędne hasło dostępu. Spróbuj ponownie.');
+        clearAdminKey(ns);
+        showErr(err.message || 'Błędne hasło dostępu. Spróbuj ponownie.');
       } else {
         showErr('Nie udało się połączyć z serwerem: ' + (err ? err.message : 'błąd sieci'));
       }
@@ -79,8 +117,9 @@ function renderDashboardLogin({ app, config, storage, initialError = '' }) {
   });
 }
 
-function renderDashboard({ app, config, storage, adminKey, initialData }) {
+async function renderDashboard({ app, config, storage, adminKey, initialData }) {
   const isDemo = config.mode === 'demo';
+  const ns = storage.namespace;
   const groupKeys = config.groups.map((g) => g.key);
   const stimGroup = config.groups.find((g) => g.isStimulant) || config.groups[0];
   const waterGroup = config.groups.find((g) => !g.isStimulant && !g.nonRandomized) || config.groups[1];
@@ -94,7 +133,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
           <div class="dash-meta-line">
             <span id="dash-updated" class="sub">Ładowanie danych...</span>
             <span class="dash-meta-sep" aria-hidden="true">·</span>
-            <button id="btn-summary" type="button" class="btn-link-subtle" disabled>Podsumowanie sesji</button>
+            <button id="btn-summary" type="button" class="btn-link-subtle" disabled>Raport techniczny sesji</button>
           </div>
         </div>
         <div class="dash-controls">
@@ -105,10 +144,11 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
           </label>
           <label class="chk-muted"><input id="chk-only-paired" type="checkbox" /> Tylko sparowane T0+T1</label>
           <label><input id="chk-show-none" type="checkbox" /> „Bez napoju”</label>
-          ${!isDemo ? `<label><input id="chk-auto" type="checkbox" /> Auto (10 s)</label>` : ''}
+          ${!isDemo ? '<label><input id="chk-auto" type="checkbox" /> Auto (10 s)</label>' : ''}
           <button id="btn-killswitch" type="button" class="btn-sm btn-open" title="Otwiera lub zamyka przyjmowanie nowych odpowiedzi" disabled>Zapis: OTWARTY</button>
           <button id="btn-step" type="button" class="btn-sm btn-step">Odsłoń dalej (1/3) →</button>
           <button id="btn-refresh" type="button" class="btn-sm">Odśwież</button>
+          ${storage.requiresAuth() ? '<button id="btn-logout" type="button" class="btn-sm btn-logout" title="Czyści hasło z tej karty i wraca do logowania">Wyloguj</button>' : ''}
         </div>
       </div>
 
@@ -127,7 +167,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
 
         <div class="dash-card is-masked" id="card-2" data-step="2">
           <div class="card-content">
-            <h2>2. Odczucie działania kawy (grupa ${stimGroup.label}, skala 1–10)</h2>
+            <h2 id="card-2-title">2. Odczucie działania kawy (skala 1–10)</h2>
             <div class="chart-box"><canvas id="ch-coffee"></canvas></div>
             <div id="stat-coffee"></div>
           </div>
@@ -171,13 +211,13 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
     <div id="summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-modal-title">
       <div class="modal-dialog">
         <div class="modal-head">
-          <h2 id="summary-modal-title">Anonimowe podsumowanie sesji</h2>
+          <h2 id="summary-modal-title">Raport techniczno-operacyjny sesji</h2>
           <button id="btn-summary-close" type="button" class="modal-close" aria-label="Zamknij okno">✕</button>
         </div>
         <div class="alert ok summary-trust">
-          Tylko dane zagregowane — zero kodów SGIC i zero wyników jednostkowych (grupy z n &lt; 3 są maskowane).
+          Wyłącznie metryki techniczno-operacyjne — zero wyników psychologicznych grup, zero kodów uczestników (podzbiory z n &lt; 3 są maskowane).
         </div>
-        <textarea id="summary-textarea" class="summary-textarea" readonly rows="14" aria-label="Tekst anonimowego podsumowania sesji"></textarea>
+        <textarea id="summary-textarea" class="summary-textarea" readonly rows="12" aria-label="Tekst raportu techniczno-operacyjnego sesji"></textarea>
         <div class="modal-actions">
           <button id="btn-copy-summary" type="button" class="btn">Kopiuj do schowka</button>
           <button id="btn-summary-done" type="button" class="btn outline">Zamknij</button>
@@ -185,18 +225,20 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
         <div id="summary-copy-status" class="copy-status" role="status" aria-live="polite"></div>
         ${isDemo ? `
           <div class="alert info summary-footer-note">
-            <strong>Tryb Demo:</strong> to podgląd raportu na danych symulowanych (nie pochodzą od realnych uczestników). W trybie Live na własnych zajęciach w tym miejscu pojawia się opcjonalny link do anonimowego formularza po sesji.
+            <strong>Tryb Demo:</strong> to podgląd raportu technicznego na danych symulowanych (nie pochodzą od realnych uczestników). W trybie Live w tym miejscu pojawia się opcjonalny link do anonimowego formularza uwag technicznych i dydaktycznych.
           </div>
         ` : `
           <p class="summary-feedback-note">
-            Po zajęciach (opcjonalnie): możesz wkleić skopiowane podsumowanie i dopisać 1–2 zdania w
-            <a href="${FEEDBACK_FORM_URL}" target="_blank" rel="noopener noreferrer">krótkim, anonimowym formularzu po sesji (~20 s, bez logowania) →</a>.
-            Równie cenne jak udane zajęcia są sesje, w których efekt wyszedł płaski albo pojawiły się zgrzyty.
+            Po zajęciach (opcjonalnie): możesz wkleić powyższe metryki techniczne i dopisać 1–2 zdania uwag o konfiguracji lub zgrzytach w
+            <a href="${FEEDBACK_FORM_URL}" target="_blank" rel="noopener noreferrer">krótkim, anonimowym formularzu uwag (~20 s, bez logowania) →</a>.
           </p>
         `}
       </div>
     </div>
   `;
+
+  document.getElementById('card-2-title').textContent =
+    `2. Odczucie działania kawy (grupa ${stimGroup.label}, skala 1–10)`;
 
   const charts = {};
   let lastData = null;
@@ -211,6 +253,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
   const card3 = document.getElementById('card-3');
   const btnStep = document.getElementById('btn-step');
   const btnKill = document.getElementById('btn-killswitch');
+  const btnLogout = document.getElementById('btn-logout');
   const selSession = document.getElementById('sel-session');
   const btnSummary = document.getElementById('btn-summary');
   const summaryModal = document.getElementById('summary-modal');
@@ -220,6 +263,22 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
   const btnSummaryDone = document.getElementById('btn-summary-done');
   const btnCopySummary = document.getElementById('btn-copy-summary');
   const summaryCopyStatus = document.getElementById('summary-copy-status');
+
+  function destroyChart(key) {
+    if (charts[key]) {
+      charts[key].destroy();
+      charts[key] = null;
+    }
+  }
+
+  function cleanupDashboard() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    window.removeEventListener('keydown', onDashKey);
+    Object.keys(charts).forEach(destroyChart);
+  }
 
   function openSummaryModal() {
     if (!lastData) return;
@@ -292,11 +351,19 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
     }
     if (copied) {
       btnCopySummary.textContent = 'Skopiowano ✓';
-      summaryCopyStatus.textContent = 'Podsumowanie skopiowane do schowka.';
+      summaryCopyStatus.textContent = 'Raport skopiowany do schowka.';
     } else {
       summaryCopyStatus.textContent = 'Zaznacz tekst w polu powyżej i skopiuj ręcznie (Ctrl+C).';
     }
   });
+
+  if (btnLogout) {
+    btnLogout.addEventListener('click', () => {
+      cleanupDashboard();
+      clearAdminKey(ns);
+      renderDashboardLogin({ app, config, storage });
+    });
+  }
 
   function updateKillSwitchUI() {
     if (acceptingResponses) {
@@ -365,13 +432,6 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
 
   applyRevealStep(1);
 
-  function destroyChart(key) {
-    if (charts[key]) {
-      charts[key].destroy();
-      charts[key] = null;
-    }
-  }
-
   const toTwoLines = (lbl) => {
     const s = String(lbl);
     const mNone = s.match(/^Bez napoju\s*\(nielos\.\)\s*\((n=\d+)\)$/);
@@ -420,14 +480,31 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
   };
 
   function populateSessionDropdown(data) {
-    const sessions = Array.isArray(data.sessions) ? data.sessions : [];
-    const defaultSess = data.default_session || sessions[0] || 'ALL';
+    const rawSessions = Array.isArray(data.sessions) ? data.sessions : [];
+    const sessions = rawSessions
+      .map((s) => String(s || '').trim())
+      .filter((s) => isValidSessionId(s));
+    const defaultCandidate = String(data.default_session || '').trim();
+    const defaultSess = isValidSessionId(defaultCandidate)
+      ? defaultCandidate
+      : (sessions[0] || 'ALL');
+
     if (selectedSession === null) {
       selectedSession = defaultSess;
     }
-    const optsHtml = sessions.map((s) => `<option value="${s}">${s}</option>`).join('') +
-      `<option value="ALL">Wszystkie sesje</option>`;
-    selSession.innerHTML = optsHtml;
+
+    selSession.replaceChildren();
+    sessions.forEach((s) => {
+      const opt = document.createElement('option');
+      opt.value = s;
+      opt.textContent = s;
+      selSession.appendChild(opt);
+    });
+    const allOpt = document.createElement('option');
+    allOpt.value = 'ALL';
+    allOpt.textContent = 'Wszystkie sesje';
+    selSession.appendChild(allOpt);
+
     if (sessions.includes(selectedSession) || selectedSession === 'ALL') {
       selSession.value = selectedSession;
     } else {
@@ -436,7 +513,57 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
     }
   }
 
-  function buildAndDraw(data) {
+  function renderPills(agg, nStim, nWater, nNone, elapsedLabel) {
+    const pillsEl = document.getElementById('dash-pills');
+    pillsEl.replaceChildren();
+
+    const defs = [
+      { text: `T0: ${agg.t0Count}`, cls: 'pill' },
+      { text: `T1: ${agg.t1Count}`, cls: 'pill' },
+      { text: `Sparowane: ${agg.pairedCount}`, cls: 'pill' },
+      { text: `Niesparowane: ${agg.unpairedCount}`, cls: agg.unpairedCount > 0 ? 'pill warn-pill' : 'pill' },
+      { text: elapsedLabel, cls: agg.elapsedWarning ? 'pill warn-pill' : 'pill' },
+      { text: `${stimGroup.label}: ${nStim}`, cls: 'pill coffee' },
+      { text: `${waterGroup.label}: ${nWater}`, cls: 'pill water' },
+      { text: `${nonRandGroup.label}: ${nNone}`, cls: 'pill none' }
+    ];
+
+    for (const d of defs) {
+      const sp = document.createElement('span');
+      sp.className = d.cls;
+      sp.textContent = d.text;
+      pillsEl.appendChild(sp);
+    }
+  }
+
+  function renderStatCoffee(coffeeRows, meanCoffee, ge5, pctGe5, topCues) {
+    const el = document.getElementById('stat-coffee');
+    el.replaceChildren();
+
+    if (!coffeeRows.length) {
+      el.textContent = 'Brak jeszcze odpowiedzi z grupy Kawa.';
+      return;
+    }
+
+    const addStrong = (txt) => {
+      const s = document.createElement('strong');
+      s.textContent = txt;
+      el.appendChild(s);
+    };
+
+    addStrong(`n\u00A0=\u00A0${coffeeRows.length}`);
+    el.appendChild(document.createTextNode(' | Średnia:\u00A0'));
+    addStrong(`${fmt(meanCoffee, 1)}/10`);
+    el.appendChild(document.createTextNode(' | Ocena\u00A0≥\u00A05:\u00A0'));
+    addStrong(`${ge5}/${coffeeRows.length}\u00A0(${pctGe5}%)`);
+
+    if (topCues.length) {
+      el.appendChild(document.createElement('br'));
+      el.appendChild(document.createTextNode('Najczęstsze wskazania: ' + topCues.join(', ')));
+    }
+  }
+
+  function buildAndDraw(data, ChartCtor) {
     lastData = data;
     btnSummary.disabled = false;
     btnKill.disabled = false;
@@ -453,7 +580,8 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
       onlyPaired,
       filterFlanker,
       quality: config.quality,
-      groupKeys
+      groupKeys,
+      allowedCues: config.cueOptions
     });
 
     const nStim = (agg.byGroup[stimGroup.key] || []).length;
@@ -464,16 +592,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
       ? `Mediana T0→T1: ${fmt(agg.medianElapsedMin, 0)} min${agg.elapsedWarning ? ' ⚠ (>30 min)' : ''}`
       : 'Mediana T0→T1: –';
 
-    document.getElementById('dash-pills').innerHTML = `
-      <span class="pill">T0: ${agg.t0Count}</span>
-      <span class="pill">T1: ${agg.t1Count}</span>
-      <span class="pill">Sparowane: ${agg.pairedCount}</span>
-      <span class="pill ${agg.unpairedCount > 0 ? 'warn-pill' : ''}">Niesparowane: ${agg.unpairedCount}</span>
-      <span class="pill ${agg.elapsedWarning ? 'warn-pill' : ''}">${elapsedLabel}</span>
-      <span class="pill coffee">${stimGroup.label}: ${nStim}</span>
-      <span class="pill water">${waterGroup.label}: ${nWater}</span>
-      <span class="pill none">${nonRandGroup.label}: ${nNone}</span>
-    `;
+    renderPills(agg, nStim, nWater, nNone, elapsedLabel);
 
     const isModeB = nWater === 0 && nStim > 0;
     const banner = document.getElementById('dash-mode-banner');
@@ -511,7 +630,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
     });
 
     destroyChart('delta');
-    charts.delta = new Chart(document.getElementById('ch-delta'), {
+    charts.delta = new ChartCtor(document.getElementById('ch-delta'), {
       type: 'bar',
       data: {
         labels: dLabels.map(toTwoLines),
@@ -555,7 +674,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
 
     const cueCounts = new Map();
     stimRows.forEach((m) => {
-      m.coffee_cues.forEach((c) => {
+      sanitizeCoffeeCues(m.coffee_cues, config.cueOptions).forEach((c) => {
         if (c && c !== config.noEffectCue) {
           cueCounts.set(c, (cueCounts.get(c) || 0) + 1);
         }
@@ -567,7 +686,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
       .map(([label, cnt]) => `${label} (${cnt})`);
 
     destroyChart('coffee');
-    charts.coffee = new Chart(document.getElementById('ch-coffee'), {
+    charts.coffee = new ChartCtor(document.getElementById('ch-coffee'), {
       type: 'bar',
       data: {
         labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
@@ -595,10 +714,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
       },
       plugins: [barValueLabels]
     });
-    document.getElementById('stat-coffee').innerHTML = coffeeRows.length
-      ? `<strong>n\u00A0=\u00A0${coffeeRows.length}</strong> | Średnia:\u00A0<strong>${fmt(meanCoffee, 1)}/10</strong> | Ocena\u00A0≥\u00A05:\u00A0<strong>${ge5}/${coffeeRows.length}\u00A0(${pctGe5}%)</strong>` +
-        (topCues.length ? `<br>Najczęstsze wskazania: ${topCues.join(', ')}` : '')
-      : 'Brak jeszcze odpowiedzi z grupy Kawa.';
+    renderStatCoffee(coffeeRows, meanCoffee, ge5, pctGe5, topCues);
 
     // --- Wykres 3a & 3b: Flanker vs. subiektywna sprawność ---
     const fLabels = [], fVals = [], fColors = [], fMeta = [];
@@ -647,7 +763,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
     }
 
     destroyChart('flanker');
-    charts.flanker = new Chart(document.getElementById('ch-flanker'), {
+    charts.flanker = new ChartCtor(document.getElementById('ch-flanker'), {
       type: 'bar',
       data: {
         labels: fLabels.map(toTwoLines),
@@ -674,7 +790,7 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
     document.getElementById('stat-flanker').textContent = fMeta.join(' | ');
 
     destroyChart('subj');
-    charts.subj = new Chart(document.getElementById('ch-subj'), {
+    charts.subj = new ChartCtor(document.getElementById('ch-subj'), {
       type: 'bar',
       data: {
         labels: sLabels.map(toTwoLines),
@@ -695,26 +811,35 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
     document.getElementById('stat-subj').textContent = sMeta.join(' | ');
   }
 
+  let ChartCtor = null;
+  try {
+    ChartCtor = await ensureChartJsLoaded();
+  } catch (err) {
+    const errEl = document.getElementById('dash-err');
+    errEl.textContent = err.message;
+    errEl.classList.remove('hidden');
+    return;
+  }
+
   async function fetchAndRender() {
     const errEl = document.getElementById('dash-err');
     const updEl = document.getElementById('dash-updated');
     errEl.classList.add('hidden');
     try {
       const data = await storage.fetchDataset(adminKey);
-      if (storage.requiresAuth()) setAdminKey(adminKey);
+      if (storage.requiresAuth()) setAdminKey(adminKey, ns);
       const now = new Date();
       updEl.textContent = 'Ostatnia aktualizacja: ' + now.toLocaleTimeString('pl-PL');
-      buildAndDraw(data);
+      buildAndDraw(data, ChartCtor);
     } catch (err) {
       if (err && err.authFailed) {
-        if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
-        window.removeEventListener('keydown', onDashKey);
-        clearAdminKey();
+        cleanupDashboard();
+        clearAdminKey(ns);
         renderDashboardLogin({
           app,
           config,
           storage,
-          initialError: 'Błędne hasło dostępu. Zaloguj się ponownie.'
+          initialError: err.message || 'Błędne hasło dostępu. Zaloguj się ponownie.'
         });
         return;
       }
@@ -748,13 +873,13 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
 
   selSession.addEventListener('change', (e) => {
     selectedSession = e.target.value;
-    if (lastData) buildAndDraw(lastData);
+    if (lastData) buildAndDraw(lastData, ChartCtor);
     e.currentTarget.blur();
   });
 
   ['chk-filter-flanker', 'chk-only-paired', 'chk-show-none'].forEach((id) => {
     document.getElementById(id).addEventListener('change', (e) => {
-      if (lastData) buildAndDraw(lastData);
+      if (lastData) buildAndDraw(lastData, ChartCtor);
       e.currentTarget.blur();
     });
   });
@@ -771,8 +896,8 @@ function renderDashboard({ app, config, storage, adminKey, initialData }) {
   if (initialData) {
     const now = new Date();
     document.getElementById('dash-updated').textContent = 'Ostatnia aktualizacja: ' + now.toLocaleTimeString('pl-PL');
-    buildAndDraw(initialData);
+    buildAndDraw(initialData, ChartCtor);
   } else {
-    fetchAndRender();
+    await fetchAndRender();
   }
 }

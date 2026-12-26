@@ -36,7 +36,7 @@ Everything is controlled from a single configuration file — [`config.js`](./co
 | Methodology tab & demo banner | Visible (`?etap=metodologia`) + 2-page PDF download | **Disabled & removed from DOM** (`?etap=metodologia` blocked) |
 | Word *"placebo"* / Debriefing | Shown only in Researcher path or in the external Demo panel **after** exiting the participant view post-T1 | **Absent** from student views and `<title>` |
 | Flanker shortcuts | 15 s quick preview / 45 s full; optional skip-practice in researcher view | Strictly 12 practice trials with mastery gate + 45 s main test |
-| Live Dashboard (Results Panel, `?etap=wyniki`) | Unlocked with simulated demo data + visitor's result + anonymous session summary preview | Protected by `ADMIN_KEY` (`sessionStorage` + `?key=` query param) + anonymous session summary (`n < 3` masked) |
+| Live Dashboard (Results Panel, `?etap=wyniki`) | Unlocked with simulated demo data + visitor's result + technical-operational summary preview | Protected by `START!B2` password (auto-hidden SHA-256 hash + `CacheService` rate-limit + `POST admin_fetch` with `credentials: 'omit'`) + operational-only session summary (`n < 3` masked) |
 
 If `mode: 'live'` is set with an empty `apiUrl`, the application renders a configuration error rather than falling back to Demo mode, guaranteeing no accidental spoiler leak in class.
 
@@ -48,13 +48,14 @@ If `mode: 'live'` is set with an empty `apiUrl`, the application renders a confi
   - Net score: `flanker_net = flanker_correct - (flanker_wrong + flanker_timeouts)` (`+1` correct, `-1` wrong key or timeout `> 1500 ms`).
   - Practice **mastery gate**: 12 balanced trials (6 congruent, 6 incongruent), requiring **≥ 9/12 (75%) overall AND ≥ 4/6 incongruent** within up to 3 attempts. `practice_passed` is stored as an **informational flag** (no classroom deadlock if a student uses all 3 attempts); hard analytical filtering on Dashboard Card 3 relies strictly on `flanker_acc_pct >= 60`, `flanker_answered >= 15` (actual responses excluding timeouts), and finite `flanker_med_rt_ms >= 180`.
 - **Ad-Hoc Didactic Scales Disclaimer:** The 1–10 items (energy, focus, sleepiness, perceived task performance, perceived coffee effect) are **unvalidated single-item *ad hoc* didactic scales** designed for classroom demonstration, not standardized psychometric instruments. Composite arousal is computed as `(energy + focus + (11 - sleepiness)) / 3`.
-- **Anonymous Longitudinal Linking (SGIC):** Uses a 5-character Self-Generated Identification Code (2 first letters of mother's first name — or any 2 stable letters chosen by the participant — + birth day `01–31` *without* month + last digit of phone number, e.g., `AN057`), paired with a mandatory **"Confirm code"** field and automatic Polish diacritic normalization (`Ł/ł → L`, NFD ASCII uppercase). Informed by longitudinal SGIC methodology (e.g., Yurek et al., 2008; Schnell et al., 2010; Audette et al., 2020).
+- **Non-Biographical Session Linking (K5b — custom, non-validated scheme):** Replaces biographical SGIC (mother's initials / birth day / phone digit) with a 15-minute ephemeral **icon + number code (K5b)**: 3 distinct icons selected from a fixed 4×4 grid of 16 inline SVG icons + a favorite integer `1–99` (no birth dates; canonical ASCII format e.g. `KOT-RAK-KLU-24`). K5b is an **original non-biographical scheme informed by cognitive psychology and HCI principles that requires classroom field validation** (it is not an empirically validated SGIC standard). Matching runs through a **5-layer strict mutually unique 1-to-1 cascade** (zero greedy matching, zero fuzzy number matching) plus append-only last-write-wins deduplication and minute-rounded timestamps.
+- **AppSec & Privacy Hardening (Phase 0):** `/** @OnlyCurrentDoc */` least-privilege OAuth scope in `Code.gs`, auto-hiding SHA-256 hashed `START!B2` password + `CacheService` rate-limiting, `POST admin_fetch` (legacy `GET ?key=` removed), 4 KB payload cap checked before `JSON.parse`, strict schema & Flanker algebraic consistency validation, string-only Formula Injection neutralization (preserving negative `flanker_net`), separate 5,000-row caps per tab, strict CSP (`script-src 'self'`, `style-src 'self'`), `no-referrer`, locally vendored lazy-loaded `vendor/chart.umd.min.js` (0 KB on student phones), and lazy-loaded `dashboard.js`/`methodology.js`/`demo-ui.js`.
 
 ---
 
 ## 3. Ethics, Privacy & Simulated Demo Data
 
-- **Zero Real Participant Data Published:** This repository and its Git history contain **no raw, pseudonymized, or aggregated psychological group results** from the real classroom session (`N = 17`). Given the small class size (re-identification risk), the placebo manipulation, and the fact that participants were not asked for consent to publicly share their data (the session was conducted strictly for teaching purposes), real responses were archived privately offline and the original Apps Script deployment was archived.
+- **Zero Real Participant Data Published or Collected:** This repository and its Git history contain **no raw, pseudonymized, or aggregated psychological group results** from the real classroom session (`N = 17`). Likewise, the optional instructor feedback form collects **strictly UX/instructional feedback and operational/technical metrics** (zero psychological group means). Classroom documentation mandates immediate deletion of raw `t0`/`t1` rows right after class (APA 8.07(c) & GDPR data minimization).
 - **Fully Simulated Demo Data:** The dataset displayed in Demo mode ([`data/demo-data.json`](./data/demo-data.json)) is **fully simulated (no real participant data)** and includes:
   - 48 paired observations across 3 groups illustrating an expectancy pattern (elevated subjective arousal & self-rated performance in *Kawa* vs. *Woda* / *Bez napoju* alongside comparable behavioral Flanker performance, right-skewed median RTs `380–520 ms`, and `flanker_effect_ms` `~30–60 ms`),
   - 6 intentional Flanker edge cases covering every branch of `isValidFlankerRow()` (48% 2-AFC flanker-following error, timeout trap `answered = 12 < 15` with `total = 16` & `acc = 63%`, spam `RT = 145 ms`, empty `0`-response run, extreme `-40 / 10%` run, and an exact boundary pass at `60% / 15 answered / 180 ms`),
@@ -73,9 +74,9 @@ Operational and data-quality metrics observed during the live classroom deployme
 
 1. **100% write reliability (~100 s on campus Wi-Fi, 0 duplicates):** Before the session, I ran a 20-request concurrent browser load test (`20/20` success, `2.7–21.2 s`), added randomized retry jitter (`1200 + Math.random() * 1800 ms`), and fixed a cascading `MAX_RT_MS` timer bug (`respTimer` + `trialSeq` + `if (e.repeat) return`).
 2. **Mobile screen-lock UX (iOS Safari / Android Chrome):** I deliberately rejected `fetch(..., { keepalive: true })` due to cross-origin `302` redirect fragility on Google Apps Script in Safari/WebKit. Instead, I implemented a behavioral guard: an animated CSS spinner, a 5 s high-traffic reassurance message, `beforeunload` attached strictly during `postWithRetry` (cleaned in `finally`), and displaying the participant's personal Flanker metrics only after confirmed save.
-3. **In-app WebView `localStorage` fragmentation:** Most students opened T0/T1 links inside Messenger/Teams WebViews, splitting `client_id`. In v2, I replaced the phone-number suffix with a 5-char SGIC + confirmation field, added automatic WebView detection with a Safari/Chrome prompt, and added a Dashboard pairing diagnostics strip (`T0 | T1 | Sparowane | Niesparowane`).
+3. **In-app WebView `localStorage` fragmentation:** Most students opened T0/T1 links inside Messenger/Teams WebViews, splitting `client_id`. After an initial v2 SGIC iteration, Phase 0 replaced biographical prompts (mother's initials / birth day / phone digit) with the custom non-biographical **K5b** icon+number code (awaiting classroom field validation), a T0 waiting screen preserving `cid` via `history.replaceState`, automatic WebView detection, and a Dashboard pairing diagnostics strip (`T0 | T1 | Sparowane | Niesparowane`).
 4. **~1/3 of runs excluded by a priori Flanker data-quality criteria despite normal RTs:** This pattern pointed to instruction misunderstanding (clicking flanking arrows instead of the middle arrow). In v2, I replaced the 8-trial practice with a **12-trial balanced mastery gate** (`≥ 9/12` overall & `≥ 4/6` incongruent, max 3 attempts) and added per-group exclusion counts directly on Card 3.
-5. **Extended T0→T1 gap, late post-class submission & aggregated reporting:** In v2, I added median `elapsed_min` tracking (soft warning `> 30 min`), `session_id` (`YYYY-MM-DD`) isolation, an idempotent `(session_id, client_id)` upsert inside `LockService`, a one-click kill-switch (`PropertiesService`), 6 ready-to-use debriefing discussion questions, and a discrete **Anonymous Session Summary** modal (aggregated means + sample `SD`, T0→T1 group-change counter, and `n < 3` disclosure masking with complementary suppression).
+5. **Extended T0→T1 gap, late post-class submission & operational reporting:** Added median `elapsed_min` tracking (soft warning `> 30 min`), `session_id` (`YYYY-MM-DD`) isolation, fast append-only writes with client-side last-write-wins deduplication, a one-click kill-switch (`PropertiesService`), 6 ready-to-use debriefing discussion questions, and a discrete **Technical-Operational Session Report** modal (strictly operational/data-quality metrics with `n < 3` disclosure masking and zero psychological group outcomes).
 
 ---
 
@@ -83,23 +84,30 @@ Operational and data-quality metrics observed during the live classroom deployme
 
 ```text
 test-poznawczy/
-├── index.html                        # Thin entry point + Chart.js 4.4.3 (MIT, SHA-384 SRI)
+├── index.html                        # Thin entry point + strict CSP + no-referrer (0 KB Chart.js on student phones)
 ├── config.js                         # Single config file for instructors (Demo/Live, Flanker, groups)
-├── styles.css                        # Mobile-first forms + 16:9 Dashboard + Methodology styles
+├── styles.css                        # Mobile-first forms (K5b 4x4 grid) + 16:9 Dashboard + Methodology styles
+├── vendor/
+│   └── chart.umd.min.js              # Local Chart.js 4.4.3 (MIT, SHA-384 verified, lazy-loaded only in Dashboard)
 ├── js/
-│   ├── app.js                        # Router, Live/Demo strict isolation, Demo Fork screen
-│   ├── storage.js                    # Unified DemoStorage / LiveStorage contract + postWithRetry
-│   ├── stats.js                      # Pure measurement & statistical logic (zero DOM)
+│   ├── app.js                        # Router with lazy dynamic imports (dashboard, methodology, demo-ui)
+│   ├── icons.js                      # 16 monochrome inline SVG icons (DOM createElementNS) + K5b picker
+│   ├── storage.js                    # Isolated Demo/Live storage + credentials:'omit' + POST admin_fetch
+│   ├── stats.js                      # Pure K5b validation, append-only dedup, 5-layer 1-to-1 pairing & operational summary
 │   ├── flanker.js                    # 12-trial mastery-gated Flanker engine
-│   ├── forms.js                      # T0/T1 forms, SGIC + confirm, WebView banner, Demo debriefing
-│   ├── dashboard.js                  # Variant B progressive-reveal Dashboard + kill-switch
-│   └── methodology.js                # Built-in Methodology & Post-Mortem tab (Demo only)
-├── data/demo-data.json               # Fully simulated demo dataset (no real participant data)
+│   ├── forms.js                      # T0/T1 forms, ethics notice, K5b picker, waiting screen (cid backup), post-T1 cleanup
+│   ├── dashboard.js                  # Lazy Variant B Dashboard + DOM/textContent XSS-safe rendering + Logout
+│   ├── demo-ui.js                    # Demo-only UI & debriefing (never loaded in Live mode)
+│   └── methodology.js                # Built-in Methodology & Post-Mortem tab (Demo only, lazy-loaded)
+├── data/demo-data.json               # Fully simulated demo dataset (K5b codes, no real participant data)
 ├── scripts/generate_demo_data.R      # R script generating the simulated fixture (base R + jsonlite)
-├── apps-script/Code.gs               # Reference Google Apps Script backend (idempotent LockService)
-├── tests/stats.test.mjs              # Native Node unit test suite (zero npm dependencies)
+├── apps-script/Code.gs               # Hardened GAS backend (@OnlyCurrentDoc, START!B2 auto-hide, rate-limit, append-only)
+├── tests/
+│   ├── stats.test.mjs                # K5b, 5-layer 1-to-1 cascade, dedup, operational summary & fixture tests
+│   ├── code_gs.test.mjs              # Real Code.gs execution in node:vm (auth, rate-limit, Formula Injection, 5000-row caps)
+│   └── security.test.mjs             # Static CSP, SHA-384 vendor check, XSS/inline-style audit & spoiler lint
 └── docs/
-    ├── przewodnik-prowadzacego.html  # Printable A4 2-page instructor guide source
+    ├── przewodnik-prowadzacego.html  # Printable A4 2-page instructor guide source (ethics, BHP/allergens, setup)
     └── przewodnik-prowadzacego.pdf   # Ready-to-print 2-page A4 PDF guide
 ```
 
@@ -121,11 +129,11 @@ python -m http.server 8080
 
 ### Deploying your own Live classroom study (5 minutes)
 1. Fork this repository and enable **GitHub Pages** (`Settings → Pages → main / root`).
-2. Create a blank Google Sheet → **Extensions → Apps Script** → paste [`apps-script/Code.gs`](./apps-script/Code.gs).
-3. In **Project Settings → Script Properties**, add `ADMIN_KEY = <your-secret-password>`.
-4. **Deploy → New deployment → Web app** (*Execute as: Me*, *Who has access: Anyone*).
-   - *Note:* Google will display *"Google hasn't verified this app"* — click **Advanced → Go to [Project] (unsafe) → Allow** (see page 2 of the [Instructor Guide PDF](./docs/przewodnik-prowadzacego.pdf) for full Polish/English steps and Google Workspace notes).
-5. In [`config.js`](./config.js), set `mode: 'live'` and paste the `/exec` URL into `apiUrl`. Test one T0+T1 pair on a blank Sheet before class, verify the Dashboard kill-switch, and clear the test row.
+2. Create a blank Google Sheet, rename the first tab to `START`, format cell `B2` as **Plain text** (`@`), and enter a one-time session password (min. 8 characters).
+3. Open **Extensions → Apps Script** → paste [`apps-script/Code.gs`](./apps-script/Code.gs) (`/** @OnlyCurrentDoc */` restricts OAuth strictly to this single Sheet).
+4. **Deploy → New deployment → Web app** (*Execute as: Me*, *Who has access: Anyone* — do **NOT** click Google Sheets' Share button!).
+   - *Note:* Google will display *"Google hasn't verified this app"* — click **Advanced → Go to [Project] (unsafe) → Allow** (see page 2 of the [Instructor Guide PDF](./docs/przewodnik-prowadzacego.pdf)).
+5. Open `<YOUR_EXEC_URL>?action=health` to verify `admin_key_configured: true` (this automatically hashes `START!B2` into `PropertiesService` and hides the cell). In [`config.js`](./config.js), set `mode: 'live'` and paste the `/exec` URL into `apiUrl`. Test one T0+T1 pair before class, and delete raw `t0`/`t1` rows immediately after class.
 
 ---
 
