@@ -25,9 +25,9 @@ export const CONFIG = {
   // Tytuł nagłówków w głównym repozytorium (Blind Runner używa osobnego, neutralnego tytułu)
   studyTitle: 'Stymulanty a funkcje poznawcze',
 
-  // Adresy wdrożeniowe B++ dla Kreatora Sesji Live (uzupełnij po deployu Cloudflare Pages i /copy)
-  blindRunnerUrl: '',
-  sheetTemplateCopyUrl: '',
+  // Adresy wdrożeniowe B++ dla Kreatora Sesji Live
+  blindRunnerUrl: 'https://pomiar-poznawczy.pages.dev/uwaga/v2/',
+  sheetTemplateCopyUrl: 'https://docs.google.com/spreadsheets/d/14MLuono7_JqsfoJlmqEnSrPRY4soC9F5rvU93wH19dw/copy',
   feedbackFormUrl: 'https://forms.gle/u5rdB97vwg2FbgnL8',
 
   // Które przyciski pokazać studentowi na gołym adresie '/' w trybie 'live':

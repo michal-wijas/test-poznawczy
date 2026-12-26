@@ -138,10 +138,10 @@ python -m http.server 8080
 ```
 
 ### Deploying your own Live classroom study — Recommended Path (B++, ~5 minutes, no GitHub account needed)
-1. Copy the master Google Sheet template (`/copy` — see [`docs/szablon-arkusza-spec.md`](./docs/szablon-arkusza-spec.md)) with pre-attached [`apps-script/Code.gs`](./apps-script/Code.gs) (`/** @OnlyCurrentDoc */`).
+1. [Make your own private copy of the master Google Sheet template (`/copy`)](https://docs.google.com/spreadsheets/d/14MLuono7_JqsfoJlmqEnSrPRY4soC9F5rvU93wH19dw/copy) (structure spec: [`docs/szablon-arkusza-spec.md`](./docs/szablon-arkusza-spec.md)) with pre-attached [`apps-script/Code.gs`](./apps-script/Code.gs) (`/** @OnlyCurrentDoc */`).
 2. Enter a one-time session password (min. 8 characters) in `START!B2`.
 3. Open **Extensions → Apps Script → Deploy → New deployment → Web app** (*Execute as: Me*, *Who has access: Anyone* — do **NOT** click Google Sheets' Share button!). Copy the `/exec` URL.
-4. Open the **Live Session Creator** (`?etap=kreator` on the Demo site), paste your `/exec` URL, click **Check connection** (`?action=health` verifies the backend and automatically hides `START!B2`), and generate local vector QR cards (T0 & T1) pointing to the neutral **Blind Runner** (`/uwaga/v2/?etap=t0#s=<SCRIPT_ID>`). Delete raw `t0`/`t1` rows immediately after class.
+4. Open the [**Live Session Creator (`?etap=kreator`)**](https://michal-wijas.github.io/test-poznawczy/?etap=kreator), paste your `/exec` URL, click **Check connection** (`?action=health` verifies the backend and automatically hides `START!B2`), and generate local vector QR cards (T0 & T1) pointing to the neutral **Blind Runner** (`/uwaga/v2/?etap=t0#s=<SCRIPT_ID>`). Delete raw `t0`/`t1` rows immediately after class.
 
 ### Self-Hosting / Zero-Trust Option (Own GitHub Pages Fork or University Server)
 If your institution prefers zero runtime dependency on a shared Blind Runner:

@@ -95,7 +95,7 @@ python -m http.server 8080
 # Otwórz http://localhost:8080/ (Kreator Sesji Live: http://localhost:8080/?etap=kreator)
 ```
 
-Pełna instrukcja wdrożenia w ścieżce **B++** (szablon `/copy` + `START!B2` + Kreator Sesji Live bez konta GitHub) znajduje się na Stronie 2 [docs/przewodnik-prowadzacego.pdf](./docs/przewodnik-prowadzacego.pdf).
+Pełna instrukcja wdrożenia w ścieżce **B++** ([utwórz własną kopię szablonu Arkusza `/copy` →](https://docs.google.com/spreadsheets/d/14MLuono7_JqsfoJlmqEnSrPRY4soC9F5rvU93wH19dw/copy) + hasło w `START!B2` + [Kreator Sesji Live `?etap=kreator` →](https://michal-wijas.github.io/test-poznawczy/?etap=kreator), bez konta GitHub) znajduje się na Stronie 2 [docs/przewodnik-prowadzacego.pdf](./docs/przewodnik-prowadzacego.pdf).
 
 ### Opcja Self-Hosting / Zero-Trust (własny serwer uczelniany lub fork GitHub Pages)
 Instytucje wymagające zerowej zależności od wspólnego Blind Runnera mogą w 2 minuty zbudować katalog `dist/blind-runner/` (`node scripts/build-blind-runner.mjs`) i wdrożyć go na własnym Cloudflare Pages / serwerze uczelnianym (instrukcja: [docs/cloudflare-pages-setup.md](./docs/cloudflare-pages-setup.md)) albo zrobić fork tego repozytorium na GitHub Pages i wpisać `mode: 'live'` + własny `apiUrl` w `config.js`.
