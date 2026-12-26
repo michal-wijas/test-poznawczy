@@ -162,10 +162,18 @@ test('Blind Runner build artifact audit: _headers, neutral root, zero Demo/GitHu
     assert.match(headersTxt, /X-Robots-Tag:\s*noindex,\s*nofollow/i);
     assert.match(headersTxt, /script-src\s+'self'/i);
     assert.match(headersTxt, /style-src\s+'self'/i);
+    assert.doesNotMatch(headersTxt, /interest-cohort/i, 'Deprecated interest-cohort must not appear in Permissions-Policy');
 
-    // Verify neutral distinct title and Art. 13 controller role
+    // Verify neutral distinct title, safe asset paths (no doubled uwaga/v2/), and Art. 13 controller role
+    const rootHtml = fs.readFileSync(path.join(tmpDir, 'index.html'), 'utf8');
+    assert.match(rootHtml, /href="\/uwaga\/v2\/styles\.css"/);
+    assert.doesNotMatch(rootHtml, /href="\.\/uwaga\/v2\/styles\.css"/);
+    assert.ok(res.files.includes('404.html'), 'Expected neutral 404.html to prevent SPA HTML fallback on missing assets');
+
     const v2Html = fs.readFileSync(path.join(tmpDir, 'uwaga/v2/index.html'), 'utf8');
     assert.match(v2Html, /<title>Zadanie uwagi – formularz<\/title>/);
+    assert.match(v2Html, /href="\.\/styles\.css"/);
+    assert.doesNotMatch(v2Html, /uwaga\/v2\/styles\.css/);
     assert.match(v2Html, /name="robots"\s+content="noindex,\s*nofollow"/i);
 
     const blindCfg = fs.readFileSync(path.join(tmpDir, 'uwaga/v2/config.js'), 'utf8');

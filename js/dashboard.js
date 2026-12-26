@@ -23,7 +23,7 @@ function ensureChartJsLoaded() {
   if (!chartJsLoadPromise) {
     chartJsLoadPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = './vendor/chart.umd.min.js';
+      script.src = new URL('../vendor/chart.umd.min.js', import.meta.url).href;
       script.async = true;
       script.onload = () => {
         if (typeof window.Chart === 'function') resolve(window.Chart);

@@ -53,6 +53,7 @@ export function buildBlindRunner({
   fs.copyFileSync(path.join(ROOT_DIR, 'blind', 'robots.txt'), path.join(outDir, 'robots.txt'));
   fs.copyFileSync(path.join(ROOT_DIR, 'blind', 'favicon.svg'), path.join(outDir, 'favicon.svg'));
   fs.copyFileSync(path.join(ROOT_DIR, 'blind', 'root-index.html'), path.join(outDir, 'index.html'));
+  fs.copyFileSync(path.join(ROOT_DIR, 'blind', 'root-index.html'), path.join(outDir, '404.html'));
 
   // 2. Pliki pod zamrożoną ścieżką /uwaga/v2/
   fs.copyFileSync(path.join(ROOT_DIR, 'blind', 'v2-index.html'), path.join(v2Dir, 'index.html'));
