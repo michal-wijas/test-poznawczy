@@ -626,7 +626,8 @@ export function buildAnonymousSessionSummary({
   t0Rows = [],
   t1Rows = [],
   sessionId = 'ALL',
-  isDemo = false,
+  bannerText = '',
+  modeLabel = 'Live',
   config = {}
 } = {}) {
   const quality = config.quality || {};
@@ -654,13 +655,13 @@ export function buildAnonymousSessionSummary({
   });
 
   const lines = [];
-  if (isDemo) {
-    lines.push('[UWAGA: TRYB DEMO — DANE SYMULOWANE, NIE WYSYŁAJ JAKO RAPORT Z ZAJĘĆ]');
+  if (bannerText) {
+    lines.push(String(bannerText));
   }
 
   const sessionLabel = !sessionId || sessionId === 'ALL' ? 'wszystkie sesje' : String(sessionId);
   lines.push('=== Raport techniczno-operacyjny sesji (bez wyników psychologicznych) ===');
-  lines.push(`Tryb: ${isDemo ? 'Demo (dane symulowane)' : 'Live'} | Sesja: ${sessionLabel}`);
+  lines.push(`Tryb: ${modeLabel || 'Live'} | Sesja: ${sessionLabel}`);
   lines.push(
     `Zakres: wyłącznie metryki techniczne i jakościowe (zero wyników psychologicznych grup, zero kodów uczestników; ` +
     `podzbiory n < ${MIN_PRIVACY_N} są maskowane).`

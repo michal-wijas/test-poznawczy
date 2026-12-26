@@ -84,15 +84,21 @@ Poniższe wnioski opierają się wyłącznie na metrykach techniczno-operacyjnyc
 Ponieważ v2 używa natywnych modułów ES (`type="module"`), uruchamiaj projekt przez lokalny serwer HTTP (nie przez `file://`):
 
 ```bash
-# Uruchomienie testów jednostkowych (Node.js >= 18, zero zależności npm)
+# Budowanie czystego katalogu Blind Runnera (dist/blind-runner/ pod Cloudflare Pages)
+node scripts/build-blind-runner.mjs
+
+# Uruchomienie testów jednostkowych i audytu bezpieczeństwa (Node.js >= 18, zero zależności npm)
 node --test
 
 # Lokalny podgląd w przeglądarce
 python -m http.server 8080
-# Otwórz http://localhost:8080/
+# Otwórz http://localhost:8080/ (Kreator Sesji Live: http://localhost:8080/?etap=kreator)
 ```
 
-Pełna instrukcja wdrożenia na własnym Arkuszu Google (wraz z przejściem ekranu *„Google nie zweryfikował tej aplikacji”*) znajduje się w [docs/przewodnik-prowadzacego.pdf](./docs/przewodnik-prowadzacego.pdf).
+Pełna instrukcja wdrożenia w ścieżce **B++** (szablon `/copy` + `START!B2` + Kreator Sesji Live bez konta GitHub) znajduje się na Stronie 2 [docs/przewodnik-prowadzacego.pdf](./docs/przewodnik-prowadzacego.pdf).
+
+### Opcja Self-Hosting / Zero-Trust (własny serwer uczelniany lub fork GitHub Pages)
+Instytucje wymagające zerowej zależności od wspólnego Blind Runnera mogą w 2 minuty zbudować katalog `dist/blind-runner/` (`node scripts/build-blind-runner.mjs`) i wdrożyć go na własnym Cloudflare Pages / serwerze uczelnianym (instrukcja: [docs/cloudflare-pages-setup.md](./docs/cloudflare-pages-setup.md)) albo zrobić fork tego repozytorium na GitHub Pages i wpisać `mode: 'live'` + własny `apiUrl` w `config.js`.
 
 ---
 
@@ -112,7 +118,7 @@ Wersja v2 powstała z poprawek po realnych wpadkach z sali — dlatego najbardzi
 - **Podwójna licencja** (szczegóły w [`LICENSE`](./LICENSE)):
   - Kod źródłowy: **MIT**
   - Dokumentacja, opisy metodologiczne, przewodnik PDF i symulowany zbiór demo: **CC BY 4.0**
-  - Zależność zewnętrzna: **Chart.js 4.4.3** (licencja MIT, weryfikowana przez hash SRI SHA-384).
+  - Zależności lokalne (wyłącznie w `vendor/`, weryfikowane SHA-384, zero CDN): **Chart.js 4.4.3** (MIT) oraz **Project Nayuki QR Code generator 1.8.0** (MIT, wyłącznie w Kreatorze).
 - **AI Assistance Disclosure:** koncepcja dydaktyczna, założenia metodologiczne, przeprowadzenie zajęć, analiza problemów z terenu oraz weryfikacja końcowa należą do mnie. Kod implementacyjny (HTML/CSS/JS, Google Apps Script, skrypt R, testy) oraz pierwsza redakcja dokumentacji powstały w przeważającej mierze przy użyciu narzędzi AI (Google Antigravity / Gemini) pod moim nadzorem i według mojej specyfikacji. Zgodnie ze standardami Open Science pełną odpowiedzialność za projekt ponosi autor (narzędzia AI nie są traktowane jako współautorzy).
 
 Korzystasz z narzędzia na zajęciach? Możesz podać na slajdzie: Michał Wijas (2026), github.com/michal-wijas/test-poznawczy (metadane cytowania w pliku [`CITATION.cff`](./CITATION.cff)).

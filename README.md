@@ -85,30 +85,40 @@ Operational and data-quality metrics observed during the live classroom deployme
 ```text
 test-poznawczy/
 ├── index.html                        # Thin entry point + strict CSP + no-referrer (0 KB Chart.js on student phones)
-├── config.js                         # Single config file for instructors (Demo/Live, Flanker, groups)
-├── styles.css                        # Mobile-first forms (K5b 4x4 grid) + 16:9 Dashboard + Methodology styles
+├── config.js                         # Single config file for main Demo/Live repo (titles, Flanker, B++ URLs)
+├── styles.css                        # Mobile-first forms (K5b 4x4 grid) + 16:9 Dashboard + Creator & Methodology styles
+├── blind/                            # Clean Blind Runner sources for Cloudflare Pages (/uwaga/v2/, _headers, favicon, Art. 13 Privacy modal)
 ├── vendor/
-│   └── chart.umd.min.js              # Local Chart.js 4.4.3 (MIT, SHA-384 verified, lazy-loaded only in Dashboard)
+│   ├── chart.umd.min.js              # Local Chart.js 4.4.3 (MIT, SHA-384 verified, lazy-loaded only in Dashboard)
+│   └── qrcodegen.js                  # Local Project Nayuki QR encoder 1.8.0 (MIT, SHA-384 verified, Creator only)
 ├── js/
-│   ├── app.js                        # Router with lazy dynamic imports (dashboard, methodology, demo-ui)
+│   ├── app.js                        # Main repo router with lazy dynamic imports (dashboard, methodology, creator, demo-*)
+│   ├── routing.js                    # Pure #s=<SCRIPT_ID> / ?s= parser, /exec validator & hash-preserving URL helpers
 │   ├── icons.js                      # 16 monochrome inline SVG icons (DOM createElementNS) + K5b picker
-│   ├── storage.js                    # Isolated Demo/Live storage + credentials:'omit' + POST admin_fetch
+│   ├── storage.js                    # Pure Live storage + credentials:'omit' + POST admin_fetch + isolated namespaces
+│   ├── demo-storage.js               # Demo-only local storage (never bundled into Blind Runner)
 │   ├── stats.js                      # Pure K5b validation, append-only dedup, 5-layer 1-to-1 pairing & operational summary
 │   ├── flanker.js                    # 12-trial mastery-gated Flanker engine
-│   ├── forms.js                      # T0/T1 forms, ethics notice, K5b picker, waiting screen (cid backup), post-T1 cleanup
+│   ├── forms.js                      # T0/T1 forms, ethics notice, K5b picker, waiting screen (cid + #s= backup), post-T1 cleanup
 │   ├── dashboard.js                  # Lazy Variant B Dashboard + DOM/textContent XSS-safe rendering + Logout
-│   ├── demo-ui.js                    # Demo-only UI & debriefing (never loaded in Live mode)
+│   ├── creator.js                    # Local Live Session Creator (?etap=kreator): /exec validator, health check, local SVG/PNG QR
+│   ├── demo-ui.js                    # Demo-only UI & debriefing (never loaded in Live mode or Blind Runner)
 │   └── methodology.js                # Built-in Methodology & Post-Mortem tab (Demo only, lazy-loaded)
 ├── data/demo-data.json               # Fully simulated demo dataset (K5b codes, no real participant data)
-├── scripts/generate_demo_data.R      # R script generating the simulated fixture (base R + jsonlite)
+├── scripts/
+│   ├── build-blind-runner.mjs        # Zero-dep deterministic builder -> dist/blind-runner/ (SHA-384 + spoiler self-audit)
+│   └── generate_demo_data.R          # R script generating the simulated fixture (base R + jsonlite)
 ├── apps-script/Code.gs               # Hardened GAS backend (@OnlyCurrentDoc, START!B2 auto-hide, rate-limit, append-only)
 ├── tests/
 │   ├── stats.test.mjs                # K5b, 5-layer 1-to-1 cascade, dedup, operational summary & fixture tests
 │   ├── code_gs.test.mjs              # Real Code.gs execution in node:vm (auth, rate-limit, Formula Injection, 5000-row caps)
-│   └── security.test.mjs             # Static CSP, SHA-384 vendor check, XSS/inline-style audit & spoiler lint
+│   ├── routing.test.mjs              # #s=/?s= router, /exec validator & hash preservation tests
+│   └── security.test.mjs             # Static CSP, SHA-384 vendor checks, XSS audit & full dist/blind-runner/ spoiler audit
 └── docs/
-    ├── przewodnik-prowadzacego.html  # Printable A4 2-page instructor guide source (ethics, BHP/allergens, setup)
-    └── przewodnik-prowadzacego.pdf   # Ready-to-print 2-page A4 PDF guide
+    ├── przewodnik-prowadzacego.html  # Printable A4 2-page instructor guide source (ethics, BHP/allergens, B++ setup)
+    ├── przewodnik-prowadzacego.pdf   # Ready-to-print 2-page A4 PDF guide
+    ├── cloudflare-pages-setup.md     # One-time Cloudflare Pages deployment guide for Blind Runner
+    └── szablon-arkusza-spec.md       # Master Google Sheet (/copy) template specification
 ```
 
 ---
@@ -127,13 +137,17 @@ python -m http.server 8080
 # Open http://localhost:8080/
 ```
 
-### Deploying your own Live classroom study (5 minutes)
-1. Fork this repository and enable **GitHub Pages** (`Settings → Pages → main / root`).
-2. Create a blank Google Sheet, rename the first tab to `START`, format cell `B2` as **Plain text** (`@`), and enter a one-time session password (min. 8 characters).
-3. Open **Extensions → Apps Script** → paste [`apps-script/Code.gs`](./apps-script/Code.gs) (`/** @OnlyCurrentDoc */` restricts OAuth strictly to this single Sheet).
-4. **Deploy → New deployment → Web app** (*Execute as: Me*, *Who has access: Anyone* — do **NOT** click Google Sheets' Share button!).
-   - *Note:* Google will display *"Google hasn't verified this app"* — click **Advanced → Go to [Project] (unsafe) → Allow** (see page 2 of the [Instructor Guide PDF](./docs/przewodnik-prowadzacego.pdf)).
-5. Open `<YOUR_EXEC_URL>?action=health` to verify `admin_key_configured: true` (this automatically hashes `START!B2` into `PropertiesService` and hides the cell). In [`config.js`](./config.js), set `mode: 'live'` and paste the `/exec` URL into `apiUrl`. Test one T0+T1 pair before class, and delete raw `t0`/`t1` rows immediately after class.
+### Deploying your own Live classroom study — Recommended Path (B++, ~5 minutes, no GitHub account needed)
+1. Copy the master Google Sheet template (`/copy` — see [`docs/szablon-arkusza-spec.md`](./docs/szablon-arkusza-spec.md)) with pre-attached [`apps-script/Code.gs`](./apps-script/Code.gs) (`/** @OnlyCurrentDoc */`).
+2. Enter a one-time session password (min. 8 characters) in `START!B2`.
+3. Open **Extensions → Apps Script → Deploy → New deployment → Web app** (*Execute as: Me*, *Who has access: Anyone* — do **NOT** click Google Sheets' Share button!). Copy the `/exec` URL.
+4. Open the **Live Session Creator** (`?etap=kreator` on the Demo site), paste your `/exec` URL, click **Check connection** (`?action=health` verifies the backend and automatically hides `START!B2`), and generate local vector QR cards (T0 & T1) pointing to the neutral **Blind Runner** (`/uwaga/v2/?etap=t0#s=<SCRIPT_ID>`). Delete raw `t0`/`t1` rows immediately after class.
+
+### Self-Hosting / Zero-Trust Option (Own GitHub Pages Fork or University Server)
+If your institution prefers zero runtime dependency on a shared Blind Runner:
+1. Build the standalone Blind Runner folder (`node scripts/build-blind-runner.mjs` → `dist/blind-runner/`) and deploy it on your own Cloudflare Pages / university web server (see [`docs/cloudflare-pages-setup.md`](./docs/cloudflare-pages-setup.md)), **or** fork this repository and enable **GitHub Pages** (`Settings → Pages → main / root`).
+2. For a GitHub Pages fork, set `mode: 'live'` and paste your `/exec` URL into `apiUrl` in [`config.js`](./config.js).
+3. Test one T0+T1 pair before class and delete raw `t0`/`t1` rows immediately after class.
 
 ---
 
@@ -153,7 +167,7 @@ Version v2 grew directly out of real classroom failure modes — concrete method
 - **Dual License** (see [`LICENSE`](./LICENSE)):
   - Source code: **MIT License**
   - Documentation, methodology narratives, teaching guides, and simulated demo dataset: **CC BY 4.0**
-  - Third-party runtime dependency: **Chart.js 4.4.3** (MIT License, pinned with SHA-384 SRI).
+  - Third-party runtime dependencies (vendored locally, SHA-384 verified, zero external CDNs): **Chart.js 4.4.3** (MIT License) and **Project Nayuki QR Code generator 1.8.0** (MIT License, Creator only).
 - **AI Assistance Disclosure:** The teaching concept, methodological design, classroom deployment, field post-mortem analysis, and final verification are my own work. The implementation code (HTML/CSS/JS, Google Apps Script, R script, unit tests) and the initial draft of the documentation were largely created with AI coding tools (Google Antigravity / Gemini) under my supervision and specification. In line with Open Science standards, full responsibility for the project rests with the author (AI tools are not treated as co-authors).
 
 Using this tool in your class? You can credit it on a slide as: Michał Wijas (2026), github.com/michal-wijas/test-poznawczy (citation metadata in [`CITATION.cff`](./CITATION.cff)).

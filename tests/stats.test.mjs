@@ -344,7 +344,8 @@ test('buildAnonymousSessionSummary (B1) emits ONLY operational metrics (ZERO psy
     t0Rows: raw.t0,
     t1Rows: raw.t1,
     sessionId: raw.default_session,
-    isDemo: true,
+    bannerText: '[UWAGA: TRYB DEMO — DANE SYMULOWANE, NIE WYSYŁAJ JAKO RAPORT Z ZAJĘĆ]',
+    modeLabel: 'Demo (dane symulowane)',
     config: CONFIG
   });
 

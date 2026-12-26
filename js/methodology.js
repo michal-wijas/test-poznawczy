@@ -50,6 +50,7 @@ export function renderMethodology({ app, config, onNavigate }) {
         </p>
         <div class="method-actions">
           <a href="./docs/przewodnik-prowadzacego.pdf" target="_blank" rel="noopener noreferrer" class="btn">Pobierz przewodnik dla prowadzącego (PDF, 2 str. A4)</a>
+          <button id="m-go-creator" type="button" class="opt-btn">Kreator Sesji Live (QR)</button>
           <button id="m-go-dash" type="button" class="opt-btn">Otwórz panel wyników (Demo)</button>
           <button id="m-go-part" type="button" class="opt-btn">Przejdź jak uczestnik</button>
           <a href="${config.repoUrl}" target="_blank" rel="noopener noreferrer" class="opt-btn">Kod źródłowy na GitHubie</a>
@@ -139,9 +140,9 @@ export function renderMethodology({ app, config, onNavigate }) {
       </section>
 
       <section class="method-section">
-        <h2>4. Jak wdrożyć na własnych zajęciach (Tryb Live)</h2>
+        <h2>4. Jak wdrożyć na własnych zajęciach (Tryb Live — B++ bez GitHuba)</h2>
         <p>
-          Aplikacja działa w architekturze bez bundlera. Aby uruchomić własną sesję, wklej <code>apps-script/Code.gs</code> (z dyrektywą <code>@OnlyCurrentDoc</code>) do nowego Arkusza Google z zakładką <code>START</code>, wpisz jednorazowe hasło (min. 8 znaków) w <code>START!B2</code>, wdróż Web App (<em>Wykonaj jako: Ja</em>, <em>Kto ma dostęp: Każdy</em> — bez klikania przycisku „Udostępnij” Arkusza!) i ustaw <code>mode: 'live'</code> oraz <code>apiUrl</code> w <code>config.js</code>. Pełna instrukcja znajduje się w <strong>2-stronicowym przewodniku PDF</strong>.
+          W architekturze <strong>B++</strong> prowadzący nie potrzebuje konta na GitHubie: kopiuje wzorcowy Arkusz Google (<code>/copy</code> z gotowym <code>Code.gs</code> i dyrektywą <code>@OnlyCurrentDoc</code>), wpisuje jednorazowe hasło w <code>START!B2</code>, wdraża Web App (<em>Wykonaj jako: Ja</em>, <em>Kto ma dostęp: Każdy</em> — bez klikania „Udostępnij”!) i wkleja adres <code>/exec</code> do <strong>Kreatora Sesji Live</strong> (<code>?etap=kreator</code>), który sprawdza połączenie i generuje lokalne kody QR wskazujące na neutralny <strong>Blind Runner</strong> (<code>/uwaga/v2/?etap=t0#s=&lt;SCRIPT_ID&gt;</code>). Dla uczelni wymagających pełnego self-hostingu nadal dostępna jest opcja własnego forka (szczegóły w <code>README.md</code>). Pełna instrukcja mieści się w <strong>2-stronicowym przewodniku PDF</strong>.
         </p>
       </section>
 
@@ -176,6 +177,7 @@ export function renderMethodology({ app, config, onNavigate }) {
     </div>
   `;
 
+  document.getElementById('m-go-creator').addEventListener('click', () => onNavigate('?etap=kreator'));
   document.getElementById('m-go-dash').addEventListener('click', () => onNavigate('?etap=wyniki'));
   document.getElementById('m-go-part').addEventListener('click', () => onNavigate('?etap=t0'));
 

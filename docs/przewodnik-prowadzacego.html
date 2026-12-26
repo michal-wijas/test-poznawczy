@@ -276,26 +276,26 @@
     </footer>
   </section>
 
-  <!-- STRONA 2: JEDNORAZOWA KONFIGURACJA -->
+  <!-- STRONA 2: JEDNORAZOWA KONFIGURACJA (B++ BEZ GITHUBA) -->
   <section class="page page-break">
     <header>
       <div>
-        <h1>Jednorazowa konfiguracja (ok. 15 min)</h1>
-        <div class="subtitle">Wszystko zrobisz w przeglądarce — skrypt ma dostęp wyłącznie do jednego Arkusza (<code>@OnlyCurrentDoc</code>)</div>
+        <h1>Jednorazowa konfiguracja (~5 min, bez konta na GitHubie)</h1>
+        <div class="subtitle">Wszystko zrobisz w przeglądarce — skrypt widzi wyłącznie Twój jeden Arkusz (<code>@OnlyCurrentDoc</code>)</div>
       </div>
       <div class="meta">Strona 2 / 2<br>Michał Wijas · CC BY 4.0</div>
     </header>
 
-    <h2>Krok A — Prywatny Arkusz Google na wyniki (~7 min)</h2>
+    <h2>Krok A — Własna kopia Arkusza Google i hasło (~3 min)</h2>
     <div class="box alert-top">
       <strong>Zasady IOD i konto:</strong> najpierw sprawdź politykę swojej uczelni / IOD (dla środowisk restrykcyjnych docelowo zalecany jest wydziałowy JATOS lub MindProbe na serwerach UE). Jeśli używasz prywatnego <code>@gmail.com</code> (konta uczelniane Workspace często blokują dostęp „Każdy”), stosuj je wyłącznie w trybie dydaktycznym bez danych biograficznych i <strong>usuń wiersze <code>t0</code>/<code>t1</code> natychmiast po zajęciach</strong>.
     </div>
     <ol class="step-list">
-      <li>Utwórz nowy, pusty <strong>Arkusz Google</strong> i zmień nazwę pierwszej zakładki na <code>START</code>. Sformatuj komórkę <code>B2</code> jako <strong>Zwykły tekst</strong> (<em>Formatuj → Liczba → Zwykły tekst</em>) i wpisz tam jednorazowe hasło do panelu (<strong>min. 8 znaków</strong> — NIE używaj hasła do Gmaila/USOS!). Zakładki <code>t0</code> i <code>t1</code> powstaną same.
-        <div class="highlight-note"><strong>Auto-ukrywanie hasła:</strong> przy pierwszym sprawdzeniu/logowaniu skrypt zapisze skrót SHA-256 w pamięci skryptu i nadpisze <code>START!B2</code> tekstem <em>„✓ Hasło zapisane i ukryte”</em>. Aby zresetować hasło, po prostu wpisz nowe (min. 8 znaków) w <code>START!B2</code>.</div>
+      <li>Otwórz stronę projektu <code>michal-wijas.github.io/test-poznawczy/?etap=kreator</code> i kliknij <strong>Utwórz kopię Arkusza Google (<code>/copy</code>)</strong> (tworzysz prywatną kopię z gotowym skryptem <code>Code.gs</code> z dyrektywą <code>/** @OnlyCurrentDoc */</code> oraz zakładką <code>START</code>).</li>
+      <li>Na zakładce <code>START</code> wpisz w żółtą komórkę <code>B2</code> (format <em>Zwykły tekst</em>) jednorazowe hasło do panelu (<strong>min. 8 znaków</strong> — NIE używaj hasła do Gmaila/USOS!). Zakładki <code>t0</code> i <code>t1</code> powstaną same.
+        <div class="highlight-note"><strong>Auto-ukrywanie hasła:</strong> przy pierwszym sprawdzeniu połączenia skrypt zapisze skrót SHA-256 i nadpisze <code>START!B2</code> tekstem <em>„✓ Hasło zapisane i ukryte”</em>. Aby zresetować hasło (lub zdjąć blokadę po 8 błędnych próbach), wpisz nowe hasło (min. 8 znaków) w <code>START!B2</code>.</div>
       </li>
-      <li>Kliknij <strong>Rozszerzenia → Apps Script</strong>, usuń pusty kod, wklej całą zawartość pliku <code>apps-script/Code.gs</code> z repozytorium i zapisz (<code>Ctrl+S</code>). Skrypt zawiera dyrektywę <code>/** @OnlyCurrentDoc */</code> — technicznie widzi wyłącznie ten jeden Arkusz i nie wysyła danych na zewnątrz.</li>
-      <li>Kliknij <strong>Wdróż → Nowe wdrożenie</strong> → <strong>Aplikacja internetowa</strong> → <em>Wykonaj jako:</em> <strong>Ja</strong> → <em>Kto ma dostęp:</em> <strong>Każdy</strong> → <strong>Wdróż</strong> i skopiuj adres kończący się na <code>/exec</code>.
+      <li>Kliknij <strong>Rozszerzenia → Apps Script</strong> → w prawym górnym rogu <strong>Wdróż → Nowe wdrożenie</strong> → typ <strong>Aplikacja internetowa</strong> → <em>Wykonaj jako:</em> <strong>Ja</strong> → <em>Kto ma dostęp:</em> <strong>Każdy</strong> → <strong>Wdróż</strong> i skopiuj adres kończący się na <code>/exec</code> (nie <code>/dev</code>!).
         <div class="box alert-top" style="margin:3px 0 1px">
           <strong>⛔ NIE KLIKAJ NIEBIESKIEGO PRZYCISKU „UDOSTĘPNIJ” (SHARE) NA ARKUSZU!</strong> Twój Arkusz Google musi pozostać prywatny — opcję „Każdy” ustawiasz wyłącznie w oknie <em>Apps Script → Wdróż</em>.
         </div>
@@ -304,33 +304,29 @@
 
     <div class="box warn">
       <strong class="title">Pierwsza autoryzacja: ekran „Google nie zweryfikował tej aplikacji”</strong>
-      <p>Uruchamiasz własny skrypt (nie aplikację ze sklepu). Dzięki <code>@OnlyCurrentDoc</code> okno zapyta wyłącznie o dostęp do <em>bieżącego arkusza</em>. Przejdź w 2 krokach:</p>
+      <p>Uruchamiasz skrypt na własnej kopii Arkusza. Dzięki <code>@OnlyCurrentDoc</code> okno zapyta wyłącznie o dostęp do <em>bieżącego arkusza</em> (możesz przeczytać cały kod w 60 s). Przejdź w 2 krokach:</p>
       <ol>
         <li><strong>Nie klikaj</strong> „Wróć do bezpieczeństwa” → kliknij <strong>Zaawansowane</strong> (<em>Advanced</em>) w lewym dolnym rogu.</li>
         <li>Kliknij <strong>Przejdź do aplikacji [Nazwa projektu] (niebezpiecznie)</strong> → sprawdź ograniczony zakres uprawnień → kliknij <strong>Zezwól</strong>.</li>
       </ol>
     </div>
 
-    <h2>Krok B — Własna strona na GitHub Pages (~5 min)</h2>
+    <h2>Krok B — Kreator Sesji Live: test połączenia i lokalne kody QR (~1 min)</h2>
     <ol class="step-list">
-      <li>Zaloguj się na <strong>github.com</strong>, otwórz <code>michal-wijas/test-poznawczy</code> i kliknij <strong>Fork</strong>.</li>
-      <li>Edytuj plik <code>config.js</code> i zmień 2 linijki: <code>mode: 'live',</code> oraz <code>apiUrl: 'TUTAJ_WKLEJ_SWOJ_LINK_EXEC',</code> → <strong>Commit changes</strong>.</li>
-      <li>W <strong>Settings → Pages</strong> wybierz Branch <strong>main</strong> i folder <strong>/ (root)</strong> → <strong>Save</strong>. Po ok. 1 minucie strona działa pod <code>https://TWOJ-NICK.github.io/test-poznawczy/</code>.</li>
+      <li>Wróć do <strong>Kreatora Sesji Live</strong> (<code>?etap=kreator</code>), wklej skopiowany adres <code>/exec</code> i kliknij <strong>Sprawdź połączenie</strong> (<code>?action=health</code>). Kreator zweryfikuje wersję backendu, automatycznie ukryje hasło w <code>START!B2</code> i przy błędzie sieci (<code>TypeError</code>) podpowie krok po kroku, co poprawić.</li>
+      <li>Kliknij <strong>Generuj linki i kody QR</strong> — wszystko dzieje się <strong>w 100% lokalnie w Twojej przeglądarce</strong> (adres skryptu jest zapisany wyłącznie po znaku <code>#s=</code> i nie trafia do logów serwera strony).</li>
+      <li>Pobierz lub wydrukuj (<code>A4</code>) gotowe kody QR dla <strong>Części 1 (T0)</strong> i <strong>Części 2 (T1)</strong> albo wyświetl je pełnoekranowo na rzutniku. Osobny link do <strong>Panelu wyników</strong> (<code>?etap=wyniki#s=...</code>) zachowaj wyłącznie dla siebie na laptopie.</li>
     </ol>
     <div class="links-row">
-      <div class="link-chip"><strong>Część 1 (ankieta)</strong><code>…/?etap=t0</code></div>
-      <div class="link-chip"><strong>Część 2 (strzałki)</strong><code>…/?etap=t1</code></div>
-      <div class="link-chip"><strong>Panel wyników (hasło)</strong><code>…/?etap=wyniki</code></div>
+      <div class="link-chip"><strong>Część 1 (T0 · QR)</strong><code>…/uwaga/v2/?etap=t0#s=…</code></div>
+      <div class="link-chip"><strong>Część 2 (T1 · QR)</strong><code>…/uwaga/v2/?etap=t1#s=…</code></div>
+      <div class="link-chip"><strong>Panel wyników (tylko Ty!)</strong><code>…/uwaga/v2/?etap=wyniki#s=…</code></div>
     </div>
-    <p style="font-size:8.35pt;color:#334155;margin-bottom:4px">
-      <strong>Udostępnianie na sali:</strong> wrzuć link na czat lub wygeneruj kod QR w Chrome/Edge (PPM na stronie → <em>„Utwórz kod QR dla tej strony”</em>).
-    </p>
 
-    <h2>Krok C — Próba generalna i higiena po zajęciach (~3 min)</h2>
+    <h2>Krok C — Próba generalna i higiena po zajęciach (~1 min)</h2>
     <ol class="step-list">
-      <li>Otwórz w przeglądarce <code>TWÓJ_LINK_EXEC?action=health</code> — sprawdź <code>"admin_key_configured": true</code> i potwierdź, że komórka <code>START!B2</code> zmieniła się na <em>„✓ Hasło zapisane i ukryte”</em>.</li>
-      <li>Przejdź testowo T0 i T1 na telefonie (kod K5b: 3 ikony + liczba), zaloguj się do <code>?etap=wyniki</code>, przetestuj kill-switch oraz przycisk <strong>Wyloguj</strong>, a potem usuń wiersz testowy z <code>t0</code> i <code>t1</code>.</li>
-      <li><strong>Obowiązkowo po zajęciach:</strong> zamknij zapis, kliknij <strong>Wyloguj</strong> (zwłaszcza na wspólnym komputerze na katedrze!) i <strong>natychmiast usuń wszystkie wiersze danych z <code>t0</code> i <code>t1</code></strong> (zostaw wiersz 1 z nagłówkami).</li>
+      <li>Zeskanuj kod QR Części 1 i Części 2 <strong>na własnym telefonie</strong> (kod K5b: 3 ikony + liczba), otwórz na laptopie Panel wyników, zaloguj się hasłem z <code>START!B2</code>, sprawdź kill-switch oraz przycisk <strong>Wyloguj</strong>, a potem usuń wiersz testowy z <code>t0</code> i <code>t1</code>.</li>
+      <li><strong>Obowiązkowo po zajęciach:</strong> zamknij zapis, kliknij <strong>Wyloguj</strong> (zwłaszcza na wspólnym komputerze na katedrze!) i <strong>natychmiast usuń wszystkie wiersze danych z <code>t0</code> i <code>t1</code></strong> (zostaw wiersz 1 z nagłówkami). <em>Opcja self-hostingu (własny fork GitHub Pages) jest opisana w README repozytorium.</em></li>
     </ol>
 
     <footer class="p2-footer">
@@ -339,7 +335,7 @@
         <a href="https://forms.gle/u5rdB97vwg2FbgnL8">Zgłoś uwagę w krótkim, anonimowym formularzu (~20 s, bez konta — bez wyników psychologicznych)</a>.
       </div>
       <div class="footer-meta">
-        <span>Strona projektu: <a href="https://michal-wijas.github.io/test-poznawczy/" style="color:inherit">michal-wijas.github.io/test-poznawczy</a></span>
+        <span>Demo i Kreator: <a href="https://michal-wijas.github.io/test-poznawczy/" style="color:inherit">michal-wijas.github.io/test-poznawczy</a></span>
         <span>Autor: Michał Wijas · Licencja: MIT &amp; CC BY 4.0</span>
       </div>
     </footer>

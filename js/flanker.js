@@ -31,13 +31,15 @@ export function makeBalancedBlock(trialCount = 12) {
 export function startFlankerFlow({
   app,
   config,
-  isDemo = false,
-  allowSkipPractice = false,
+  previewConfig = null,
   onComplete
 }) {
   const fCfg = config.flanker;
   const practiceCount = fCfg.practiceTrials || 12;
   const maxAttempts = fCfg.practiceMaxAttempts || 3;
+  const hasPreview = Boolean(previewConfig);
+  const allowSkipPractice = Boolean(previewConfig && previewConfig.allowSkipPractice);
+  const quickDurationMs = (previewConfig && previewConfig.quickDurationMs) || 15000;
   let practiceAttempts = 0;
   let practicePassed = false;
   let selectedMainDurationMs = fCfg.mainDurationMs || 45000;
@@ -55,7 +57,7 @@ export function startFlankerFlow({
           <p class="sub">Najpierw wykonasz <strong>${practiceCount} zbalansowanych prób treningowych</strong> z informacją zwrotną (aby przejść dalej, potrzebujesz min. ${fCfg.practiceMinCorrectTotal}/${practiceCount} poprawnych ogółem oraz min. ${fCfg.practiceMinCorrectIncong}/${practiceCount / 2} w próbach mylących).</p>
           <div class="opt-grid gap-10">
             <button id="btn-start-practice" type="button" class="btn">Rozpocznij trening (${practiceCount} prób)</button>
-            ${isDemo && allowSkipPractice ? '<button id="btn-skip-practice" type="button" class="btn outline">Pomiń trening (podgląd badacza)</button>' : ''}
+            ${hasPreview && allowSkipPractice ? '<button id="btn-skip-practice" type="button" class="btn outline">Pomiń trening (skrócony podgląd)</button>' : ''}
           </div>
         </div>
       </div>
@@ -116,8 +118,8 @@ export function startFlankerFlow({
 
   function showPreMainScreen() {
     const fullSec = Math.round((fCfg.mainDurationMs || 45000) / 1000);
-    const quickSec = Math.round((fCfg.demoQuickDurationMs || 15000) / 1000);
-    const defaultQuick = isDemo && allowSkipPractice;
+    const quickSec = Math.round(quickDurationMs / 1000);
+    const defaultQuick = hasPreview && allowSkipPractice;
 
     app.innerHTML = `
       <div class="wrap">
@@ -127,9 +129,9 @@ export function startFlankerFlow({
             Za chwilę rozpocznie się test właściwy — reaguj <strong>jak najszybciej i jak najdokładniej</strong> na środkową strzałkę: za poprawną odpowiedź <strong>+1 pkt</strong>, za błąd lub brak reakcji <strong>−1 pkt</strong>. Liczy się wynik końcowy.
           </div>
           <p class="sub">Podczas testu nie będzie już komunikatów o poprawności — pracuj bez przerwy aż do zakończenia czasu.</p>
-          ${isDemo ? `
+          ${hasPreview ? `
             <div class="field mb-14">
-              <label class="q">Czas trwania w trybie Demo:</label>
+              <label class="q">Czas trwania (podgląd):</label>
               <div class="opt-grid cols-2">
                 <button type="button" id="dur-full" class="opt-btn ${defaultQuick ? '' : 'selected'}">Pełny test (${fullSec} s)</button>
                 <button type="button" id="dur-quick" class="opt-btn ${defaultQuick ? 'selected' : ''}">Szybki podgląd (${quickSec} s)</button>
@@ -143,14 +145,12 @@ export function startFlankerFlow({
     `;
 
     const startBtn = document.getElementById('btn-start-main');
-    if (isDemo) {
-      selectedMainDurationMs = defaultQuick
-        ? (fCfg.demoQuickDurationMs || 15000)
-        : (fCfg.mainDurationMs || 45000);
+    if (hasPreview) {
+      selectedMainDurationMs = defaultQuick ? quickDurationMs : (fCfg.mainDurationMs || 45000);
       const btnQuick = document.getElementById('dur-quick');
       const btnFull = document.getElementById('dur-full');
       btnQuick.addEventListener('click', () => {
-        selectedMainDurationMs = fCfg.demoQuickDurationMs || 15000;
+        selectedMainDurationMs = quickDurationMs;
         btnQuick.classList.add('selected');
         btnFull.classList.remove('selected');
         startBtn.textContent = `Rozpocznij test właściwy (${quickSec} s)`;

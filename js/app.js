@@ -1,17 +1,15 @@
 // ============================================================================
 // js/app.js — Główny router aplikacji (ścisła izolacja trybu Demo i Live,
-// leniwe ładowanie dashboard.js, methodology.js i demo-ui.js)
+// leniwe ładowanie dashboard.js, methodology.js, creator.js, demo-ui.js, demo-storage.js)
 // ============================================================================
 import { CONFIG } from '../config.js';
-import { createStorage, getActiveSessionId } from './storage.js';
+import { createLiveStorage, getActiveSessionId } from './storage.js';
 import { renderT0, renderT1 } from './forms.js';
 
 const demoBarMount = document.getElementById('demo-bar-mount');
 const app = document.getElementById('app');
 
 const isLive = CONFIG.mode === 'live';
-const storage = createStorage(CONFIG);
-const sessionId = getActiveSessionId(CONFIG);
 
 if (isLive) {
   document.body.classList.add('is-live');
@@ -70,18 +68,31 @@ async function boot() {
     return;
   }
 
+  let storage;
   let demoUi = null;
-  if (!isLive) {
-    demoUi = await import('./demo-ui.js');
+  let runtimeConfig = CONFIG;
+
+  if (isLive) {
+    storage = createLiveStorage(CONFIG);
+  } else {
+    const [{ createDemoStorage }, demoMod] = await Promise.all([
+      import('./demo-storage.js'),
+      import('./demo-ui.js')
+    ]);
+    demoUi = demoMod;
+    runtimeConfig = { ...CONFIG, defaultSessionId: CONFIG.demoSessionId || '2026-12-09' };
+    storage = createDemoStorage(runtimeConfig);
     demoUi.renderDemoBar({ mountEl: demoBarMount, currentEtap: etap, storage });
   }
 
+  const sessionId = getActiveSessionId(runtimeConfig);
+
   if (etap === 't0') {
-    renderT0({ app, config: CONFIG, storage, sessionId, demoUi, onNavigate: navigateTo });
+    renderT0({ app, config: runtimeConfig, storage, sessionId, demoUi, onNavigate: navigateTo });
   } else if (etap === 't1') {
     renderT1({
       app,
-      config: CONFIG,
+      config: runtimeConfig,
       storage,
       sessionId,
       allowSkipPractice: isResearcherPreview,
@@ -90,14 +101,22 @@ async function boot() {
     });
   } else if (etap === 'wyniki') {
     const { initDashboard } = await import('./dashboard.js');
-    await initDashboard({ app, config: CONFIG, storage });
+    await initDashboard({
+      app,
+      config: runtimeConfig,
+      storage,
+      viewMeta: demoUi ? demoUi.DEMO_DASHBOARD_META : null
+    });
+  } else if (etap === 'kreator' && !isLive) {
+    const { renderCreator } = await import('./creator.js');
+    renderCreator({ app, config: runtimeConfig, onNavigate: navigateTo });
   } else if (etap === 'metodologia' && !isLive) {
     const { renderMethodology } = await import('./methodology.js');
-    renderMethodology({ app, config: CONFIG, onNavigate: navigateTo });
+    renderMethodology({ app, config: runtimeConfig, onNavigate: navigateTo });
   } else if (isLive) {
     renderLiveStudentMenu();
   } else if (demoUi) {
-    demoUi.renderDemoForkLanding({ app, config: CONFIG });
+    demoUi.renderDemoForkLanding({ app, config: runtimeConfig });
   }
 }
 

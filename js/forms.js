@@ -3,6 +3,7 @@
 // detekcja WebView, ekran oczekiwania z backupem cid, czyszczenie po T1)
 // ============================================================================
 import { computeArousal, parseK5bCode, roundIsoToMinute } from './stats.js';
+import { buildStageUrl, mutateQueryPreservingHash } from './routing.js';
 import {
   clearMeta,
   getUrlClientId,
@@ -98,20 +99,13 @@ async function sendWithUiGuard(sendFn, btnSend, sendingBox, sendingMsg) {
 
 function updateUrlQuery(mutator) {
   try {
-    const url = new URL(window.location.href);
-    mutator(url.searchParams);
-    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    const nextUrl = mutateQueryPreservingHash(window.location.href, mutator);
+    window.history.replaceState(null, '', nextUrl);
   } catch (_) { /* ignore */ }
 }
 
 function buildStageQuery(nextStage, cid = '') {
-  const params = new URLSearchParams(window.location.search);
-  params.set('etap', nextStage);
-  if (cid) params.set('cid', cid);
-  else params.delete('cid');
-  params.delete('podglad');
-  params.delete('tryb');
-  return '?' + params.toString() + window.location.hash;
+  return buildStageUrl(window.location.href, nextStage, cid);
 }
 
 function formatCodeHuman(canonicalCode) {
@@ -160,7 +154,7 @@ export function renderT0({ app, config, storage, sessionId, demoUi = null, onNav
     <div class="wrap">
       <div class="card">
         ${webViewBannerHTML()}
-        <h1>Stymulanty a funkcje poznawcze – cz. 1</h1>
+        <h1 id="t0-heading"></h1>
         <p class="sub">Krótki pomiar bazowy (ok. 30 sekund). Wypełnij przed wypiciem napoju.</p>
 
         <div class="alert info t0-ethics-box" role="note">
@@ -207,6 +201,9 @@ export function renderT0({ app, config, storage, sessionId, demoUi = null, onNav
       </div>
     </div>
   `;
+
+  document.getElementById('t0-heading').textContent =
+    `${config.studyTitle || 'Zadanie uwagi wzrokowej'} – cz. 1`;
 
   const picker = mountK5bPicker({
     container: document.getElementById('t0-k5b-mount'),
@@ -374,7 +371,7 @@ export function renderT1({ app, config, storage, sessionId, allowSkipPractice = 
       <div class="wrap">
         <div class="card">
           ${webViewBannerHTML()}
-          <h1>Stymulanty a funkcje poznawcze – cz. 2</h1>
+          <h1 id="t1-heading"></h1>
           <p class="sub">Krótkie zadanie uwagi selektywnej (trening + test właściwy) oraz kilka skal końcowych.</p>
 
           <div id="t1-demo-quickfill-slot"></div>
@@ -396,6 +393,9 @@ export function renderT1({ app, config, storage, sessionId, allowSkipPractice = 
         </div>
       </div>
     `;
+
+    document.getElementById('t1-heading').textContent =
+      `${config.studyTitle || 'Zadanie uwagi wzrokowej'} – cz. 2`;
 
     const picker = mountK5bPicker({
       container: document.getElementById('t1-k5b-mount'),
@@ -448,8 +448,10 @@ export function renderT1({ app, config, storage, sessionId, allowSkipPractice = 
       startFlankerFlow({
         app,
         config,
-        isDemo,
-        allowSkipPractice,
+        previewConfig: isDemo ? {
+          allowSkipPractice,
+          quickDurationMs: config.flanker.demoQuickDurationMs || 15000
+        } : null,
         onComplete: (flankerResult) => {
           state.flanker = flankerResult;
           showStep4Scales();

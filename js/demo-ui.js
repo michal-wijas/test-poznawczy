@@ -5,6 +5,13 @@
 import { parseK5bCode } from './stats.js';
 import { getK5bIconLabel } from './icons.js';
 
+export const DEMO_DASHBOARD_META = Object.freeze({
+  heading: 'Wyniki eksperymentu (Demo — dane symulowane)',
+  summaryBanner: '[UWAGA: TRYB DEMO — DANE SYMULOWANE, NIE WYSYŁAJ JAKO RAPORT Z ZAJĘĆ]',
+  summaryModeLabel: 'Demo (dane symulowane)',
+  summaryFooterNote: 'Tryb Demo: to podgląd raportu technicznego na danych symulowanych (nie pochodzą od realnych uczestników). W trybie Live raport techniczny pomaga zgłaszać ewentualne zgrzyty konfiguracyjne bez wyników psychologicznych.'
+});
+
 export function renderDemoBar({ mountEl, currentEtap, storage }) {
   if (!mountEl) return;
   mountEl.innerHTML = `
@@ -16,6 +23,7 @@ export function renderDemoBar({ mountEl, currentEtap, storage }) {
       <nav class="demo-bar-nav" aria-label="Nawigacja demo">
         <a href="./" class="demo-link ${!currentEtap ? 'active' : ''}">Start</a>
         <a href="?etap=wyniki" class="demo-link ${currentEtap === 'wyniki' ? 'active' : ''}">Panel wyników</a>
+        <a href="?etap=kreator" class="demo-link ${currentEtap === 'kreator' ? 'active' : ''}">Kreator Live (QR)</a>
         <a href="?etap=metodologia" class="demo-link ${currentEtap === 'metodologia' ? 'active' : ''}">Metodologia i PDF</a>
         <button id="btn-reset-demo" type="button" class="demo-link reset">Resetuj dane demo</button>
       </nav>
@@ -74,6 +82,7 @@ export function renderDemoForkLanding({ app, config }) {
           </div>
           <div class="fork-actions">
             <a href="?etap=wyniki" class="btn secondary">Otwórz panel wyników</a>
+            <a href="?etap=kreator" class="opt-btn">Kreator Sesji Live (linki i lokalne QR)</a>
             <a href="?etap=t1&podglad=badacz" class="opt-btn">Szybki podgląd zadania Flankera</a>
             <a href="?etap=metodologia" class="opt-btn">Metodologia, wnioski z wdrożenia i PDF</a>
           </div>

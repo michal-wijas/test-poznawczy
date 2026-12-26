@@ -22,6 +22,14 @@ export const CONFIG = {
   // dzięki czemu nowy wpis odwiedzającego dopisuje się do wykresów głównej próby
   demoSessionId: '2026-12-09',
 
+  // Tytuł nagłówków w głównym repozytorium (Blind Runner używa osobnego, neutralnego tytułu)
+  studyTitle: 'Stymulanty a funkcje poznawcze',
+
+  // Adresy wdrożeniowe B++ dla Kreatora Sesji Live (uzupełnij po deployu Cloudflare Pages i /copy)
+  blindRunnerUrl: '',
+  sheetTemplateCopyUrl: '',
+  feedbackFormUrl: 'https://forms.gle/u5rdB97vwg2FbgnL8',
+
   // Które przyciski pokazać studentowi na gołym adresie '/' w trybie 'live':
   // ['t0', 't1'] (domyślne neutralne menu) lub ['t1'] (np. po przerwie na kawę)
   liveMenuStages: ['t0', 't1'],

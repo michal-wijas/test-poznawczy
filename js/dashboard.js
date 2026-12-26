@@ -14,7 +14,6 @@ import {
 } from './stats.js';
 import { getAdminKey, setAdminKey, clearAdminKey } from './storage.js';
 
-const FEEDBACK_FORM_URL = 'https://forms.gle/u5rdB97vwg2FbgnL8';
 let chartJsLoadPromise = null;
 
 function ensureChartJsLoaded() {
@@ -40,22 +39,22 @@ function ensureChartJsLoaded() {
   return chartJsLoadPromise;
 }
 
-export async function initDashboard({ app, config, storage }) {
+export async function initDashboard({ app, config, storage, viewMeta = null }) {
   const ns = storage.namespace;
   if (!storage.requiresAuth()) {
-    await renderDashboard({ app, config, storage, adminKey: '', initialData: null });
+    await renderDashboard({ app, config, storage, adminKey: '', initialData: null, viewMeta });
     return;
   }
 
   const savedKey = getAdminKey(ns);
   if (!savedKey) {
-    renderDashboardLogin({ app, config, storage });
+    renderDashboardLogin({ app, config, storage, viewMeta });
     return;
   }
-  await renderDashboard({ app, config, storage, adminKey: savedKey, initialData: null });
+  await renderDashboard({ app, config, storage, adminKey: savedKey, initialData: null, viewMeta });
 }
 
-function renderDashboardLogin({ app, config, storage, initialError = '' }) {
+function renderDashboardLogin({ app, config, storage, viewMeta = null, initialError = '' }) {
   const ns = storage.namespace;
   app.innerHTML = `
     <div class="wrap">
@@ -101,7 +100,7 @@ function renderDashboardLogin({ app, config, storage, initialError = '' }) {
     try {
       const data = await storage.fetchDataset(key);
       setAdminKey(key, ns);
-      await renderDashboard({ app, config, storage, adminKey: key, initialData: data });
+      await renderDashboard({ app, config, storage, adminKey: key, initialData: data, viewMeta });
     } catch (err) {
       if (err && err.authFailed) {
         clearAdminKey(ns);
@@ -117,8 +116,8 @@ function renderDashboardLogin({ app, config, storage, initialError = '' }) {
   });
 }
 
-async function renderDashboard({ app, config, storage, adminKey, initialData }) {
-  const isDemo = config.mode === 'demo';
+async function renderDashboard({ app, config, storage, adminKey, initialData, viewMeta = null }) {
+  const isLiveMode = storage.requiresAuth();
   const ns = storage.namespace;
   const groupKeys = config.groups.map((g) => g.key);
   const stimGroup = config.groups.find((g) => g.isStimulant) || config.groups[0];
@@ -129,7 +128,7 @@ async function renderDashboard({ app, config, storage, adminKey, initialData }) 
     <div class="dash-wrap">
       <div class="dash-head">
         <div class="dash-title">
-          <h1>Wyniki eksperymentu ${isDemo ? '(Demo — dane symulowane)' : 'na żywo'}</h1>
+          <h1 id="dash-heading">Wyniki eksperymentu na żywo</h1>
           <div class="dash-meta-line">
             <span id="dash-updated" class="sub">Ładowanie danych...</span>
             <span class="dash-meta-sep" aria-hidden="true">·</span>
@@ -144,11 +143,11 @@ async function renderDashboard({ app, config, storage, adminKey, initialData }) 
           </label>
           <label class="chk-muted"><input id="chk-only-paired" type="checkbox" /> Tylko sparowane T0+T1</label>
           <label><input id="chk-show-none" type="checkbox" /> „Bez napoju”</label>
-          ${!isDemo ? '<label><input id="chk-auto" type="checkbox" /> Auto (10 s)</label>' : ''}
+          ${isLiveMode ? '<label><input id="chk-auto" type="checkbox" /> Auto (10 s)</label>' : ''}
           <button id="btn-killswitch" type="button" class="btn-sm btn-open" title="Otwiera lub zamyka przyjmowanie nowych odpowiedzi" disabled>Zapis: OTWARTY</button>
           <button id="btn-step" type="button" class="btn-sm btn-step">Odsłoń dalej (1/3) →</button>
           <button id="btn-refresh" type="button" class="btn-sm">Odśwież</button>
-          ${storage.requiresAuth() ? '<button id="btn-logout" type="button" class="btn-sm btn-logout" title="Czyści hasło z tej karty i wraca do logowania">Wyloguj</button>' : ''}
+          ${isLiveMode ? '<button id="btn-logout" type="button" class="btn-sm btn-logout" title="Czyści hasło z tej karty i wraca do logowania">Wyloguj</button>' : ''}
         </div>
       </div>
 
@@ -223,19 +222,33 @@ async function renderDashboard({ app, config, storage, adminKey, initialData }) 
           <button id="btn-summary-done" type="button" class="btn outline">Zamknij</button>
         </div>
         <div id="summary-copy-status" class="copy-status" role="status" aria-live="polite"></div>
-        ${isDemo ? `
-          <div class="alert info summary-footer-note">
-            <strong>Tryb Demo:</strong> to podgląd raportu technicznego na danych symulowanych (nie pochodzą od realnych uczestników). W trybie Live w tym miejscu pojawia się opcjonalny link do anonimowego formularza uwag technicznych i dydaktycznych.
-          </div>
-        ` : `
-          <p class="summary-feedback-note">
-            Po zajęciach (opcjonalnie): możesz wkleić powyższe metryki techniczne i dopisać 1–2 zdania uwag o konfiguracji lub zgrzytach w
-            <a href="${FEEDBACK_FORM_URL}" target="_blank" rel="noopener noreferrer">krótkim, anonimowym formularzu uwag (~20 s, bez logowania) →</a>.
-          </p>
-        `}
+        <div id="summary-footer-slot"></div>
       </div>
     </div>
   `;
+
+  if (viewMeta && viewMeta.heading) {
+    document.getElementById('dash-heading').textContent = viewMeta.heading;
+  }
+  const summaryFooterSlot = document.getElementById('summary-footer-slot');
+  if (viewMeta && viewMeta.summaryFooterNote) {
+    const noteBox = document.createElement('div');
+    noteBox.className = 'alert info summary-footer-note';
+    noteBox.textContent = viewMeta.summaryFooterNote;
+    summaryFooterSlot.appendChild(noteBox);
+  } else if (isLiveMode && config.feedbackFormUrl) {
+    const p = document.createElement('p');
+    p.className = 'summary-feedback-note';
+    p.appendChild(document.createTextNode('Po zajęciach (opcjonalnie): możesz wkleić powyższe metryki techniczne i dopisać 1–2 zdania uwag o konfiguracji lub zgrzytach w '));
+    const a = document.createElement('a');
+    a.href = config.feedbackFormUrl;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = 'krótkim, anonimowym formularzu uwag (~20 s, bez logowania) →';
+    p.appendChild(a);
+    p.appendChild(document.createTextNode('.'));
+    summaryFooterSlot.appendChild(p);
+  }
 
   document.getElementById('card-2-title').textContent =
     `2. Odczucie działania kawy (grupa ${stimGroup.label}, skala 1–10)`;
@@ -286,7 +299,8 @@ async function renderDashboard({ app, config, storage, adminKey, initialData }) 
       t0Rows: lastData.t0,
       t1Rows: lastData.t1,
       sessionId: selectedSession || 'ALL',
-      isDemo,
+      bannerText: (viewMeta && viewMeta.summaryBanner) || '',
+      modeLabel: (viewMeta && viewMeta.summaryModeLabel) || 'Live',
       config
     });
     summaryTextarea.value = reportText;
@@ -361,7 +375,7 @@ async function renderDashboard({ app, config, storage, adminKey, initialData }) 
     btnLogout.addEventListener('click', () => {
       cleanupDashboard();
       clearAdminKey(ns);
-      renderDashboardLogin({ app, config, storage });
+      renderDashboardLogin({ app, config, storage, viewMeta });
     });
   }
 
@@ -839,6 +853,7 @@ async function renderDashboard({ app, config, storage, adminKey, initialData }) 
           app,
           config,
           storage,
+          viewMeta,
           initialError: err.message || 'Błędne hasło dostępu. Zaloguj się ponownie.'
         });
         return;

@@ -1,12 +1,12 @@
 // ============================================================================
-// js/storage.js — Wspólny kontrakt danych (Demo / Live) z izolacją kluczy
-// per konfiguracja, credentials: 'omit', POST admin_fetch i mapowaniem kodów błędów
+// js/storage.js — Czysty kontrakt transportu i pamięci przeglądarki (tryb Live)
+// Izolacja kluczy per SCRIPT_ID/apiUrl, credentials: 'omit', POST admin_fetch
+// i mapowanie stałych kodów błędów. (Zero kodu trybu symulowanego.)
 // ============================================================================
 import {
   extractSessions,
   isValidClientId,
   isValidSessionId,
-  preserveCodeString,
   roundIsoToMinute
 } from './stats.js';
 
@@ -56,9 +56,7 @@ function getStorageKeys(namespace = 'default') {
   const ns = String(namespace || 'default');
   return {
     meta: `uwaga_v2_m_${ns}`,
-    admin: `uwaga_v2_a_${ns}`,
-    demoRecords: `uwaga_v2_d_${ns}`,
-    demoAccepting: `uwaga_v2_acc_${ns}`
+    admin: `uwaga_v2_a_${ns}`
   };
 }
 
@@ -73,7 +71,7 @@ export function getLocalSessionDate() {
 export function getActiveSessionId(config) {
   const param = (new URLSearchParams(window.location.search).get('sesja') || '').trim();
   if (param && isValidSessionId(param)) return param;
-  if (config.mode === 'demo') return config.demoSessionId || '2026-12-09';
+  if (config.defaultSessionId && isValidSessionId(config.defaultSessionId)) return config.defaultSessionId;
   if (config.sessionId && isValidSessionId(config.sessionId)) return config.sessionId;
   return getLocalSessionDate();
 }
@@ -164,7 +162,7 @@ function buildServerError(data, fallback) {
   const msg = mapErrorCode(code, fallback);
   const err = new Error(msg);
   err.errorCode = code || 'SERVER_ERROR';
-  if (data && data.closed || code === 'CLOSED') err.closed = true;
+  if ((data && data.closed) || code === 'CLOSED') err.closed = true;
   if (AUTH_ERROR_CODES.has(code)) err.authFailed = true;
   if (code === 'INVALID_SCHEMA' || code === 'PAYLOAD_TOO_LARGE' || code === 'ROW_LIMIT') {
     err.nonRetryable = true;
@@ -178,7 +176,7 @@ function buildServerError(data, fallback) {
  */
 export async function postWithRetry(apiUrl, payload, maxTries = 3) {
   if (!apiUrl || apiUrl.includes('WKLEJ_SWOJ_LINK')) {
-    throw new Error('Brak skonfigurowanego apiUrl w pliku config.js.');
+    throw new Error('Brak skonfigurowanego adresu serwera.');
   }
   let lastErr = null;
   for (let attempt = 1; attempt <= maxTries; attempt++) {
@@ -211,7 +209,7 @@ export async function postWithRetry(apiUrl, payload, maxTries = 3) {
 
 export async function checkBackendHealth(apiUrl) {
   if (!apiUrl || apiUrl.includes('WKLEJ_SWOJ_LINK')) {
-    throw new Error('Brak skonfigurowanego apiUrl.');
+    throw new Error('Brak skonfigurowanego adresu serwera.');
   }
   const sep = apiUrl.includes('?') ? '&' : '?';
   const res = await fetch(apiUrl + sep + 'action=health', {
@@ -222,196 +220,60 @@ export async function checkBackendHealth(apiUrl) {
   return res.json();
 }
 
-export function createStorage(config) {
-  const namespace = computeStorageNamespace(config.mode === 'live' ? config.apiUrl : 'demo');
-  const keys = getStorageKeys(namespace);
-
-  if (config.mode === 'live') {
-    return {
-      mode: 'live',
-      namespace,
-      requiresAuth: () => true,
-      async submitT0(record) {
-        const sanitized = {
-          ...record,
-          client_ts: roundIsoToMinute(record.client_ts || new Date())
-        };
-        return postWithRetry(config.apiUrl, { stage: 't0', ...sanitized });
-      },
-      async submitT1(record) {
-        const sanitized = {
-          ...record,
-          client_ts: roundIsoToMinute(record.client_ts || new Date())
-        };
-        return postWithRetry(config.apiUrl, { stage: 't1', ...sanitized });
-      },
-      async fetchDataset(adminKey) {
-        const data = await postWithRetry(config.apiUrl, {
-          stage: 'admin_fetch',
-          key: adminKey
-        }, 1);
-        const t0 = Array.isArray(data.t0) ? data.t0 : [];
-        const t1 = Array.isArray(data.t1) ? data.t1 : [];
-        const sessions = Array.isArray(data.sessions) && data.sessions.length
-          ? data.sessions
-          : extractSessions(t0, t1);
-        return {
-          ok: true,
-          api_version: data.api_version || 2,
-          accepting_responses: data.accepting_responses !== false,
-          default_session: sessions[0] || getActiveSessionId(config),
-          sessions,
-          t0,
-          t1
-        };
-      },
-      async setAcceptingResponses(adminKey, accepting) {
-        const res = await postWithRetry(config.apiUrl, {
-          stage: 'admin_set_accepting',
-          key: adminKey,
-          accepting: Boolean(accepting)
-        }, 1);
-        return { ok: true, accepting_responses: res.accepting_responses !== false };
-      },
-      async checkHealth() {
-        return checkBackendHealth(config.apiUrl);
-      },
-      shiftDemoT0Timestamp: () => {},
-      getVisitorT0: () => null,
-      resetDemoData: () => {}
-    };
-  }
-
-  // --- TRYB SYMULOWANY (LOKALNY) ---
-  let cachedBase = null;
-
-  function readDemoOverlay() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(keys.demoRecords) || '{}') || {};
-      return {
-        t0: Array.isArray(parsed.t0) ? parsed.t0 : [],
-        t1: Array.isArray(parsed.t1) ? parsed.t1 : []
-      };
-    } catch (_) {
-      return { t0: [], t1: [] };
-    }
-  }
-
-  function writeDemoOverlay(overlay) {
-    try {
-      localStorage.setItem(keys.demoRecords, JSON.stringify(overlay));
-    } catch (_) { /* ignore */ }
-  }
-
-  async function loadBaseFixture() {
-    if (cachedBase) return cachedBase;
-    const res = await fetch('./data/demo-data.json');
-    if (!res.ok) throw new Error('Nie udało się wczytać danych symulowanych (HTTP ' + res.status + ')');
-    cachedBase = await res.json();
-    return cachedBase;
-  }
-
-  function isDemoAccepting() {
-    try {
-      const v = localStorage.getItem(keys.demoAccepting);
-      return v === null ? true : v === 'true';
-    } catch (_) {
-      return true;
-    }
-  }
+export function createLiveStorage(config) {
+  const namespace = computeStorageNamespace(config.apiUrl || 'live');
 
   return {
-    mode: 'demo',
+    mode: 'live',
     namespace,
-    requiresAuth: () => false,
+    requiresAuth: () => true,
     async submitT0(record) {
-      if (!isDemoAccepting()) {
-        throw new Error('Zapis w trybie Demo został tymczasowo zamknięty (przełącznik zapisu w panelu wyników).');
-      }
-      await new Promise((r) => setTimeout(r, 320));
-      const overlay = readDemoOverlay();
-      const row = {
+      const sanitized = {
         ...record,
-        client_ts: roundIsoToMinute(record.client_ts || new Date()),
-        server_ts: roundIsoToMinute(new Date()),
-        session_id: record.session_id || config.demoSessionId || '2026-12-09',
-        code: preserveCodeString(record.code)
+        client_ts: roundIsoToMinute(record.client_ts || new Date())
       };
-      overlay.t0.push(row);
-      writeDemoOverlay(overlay);
-      return { ok: true, demo: true };
+      return postWithRetry(config.apiUrl, { stage: 't0', ...sanitized });
     },
     async submitT1(record) {
-      if (!isDemoAccepting()) {
-        throw new Error('Zapis w trybie Demo został tymczasowo zamknięty (przełącznik zapisu w panelu wyników).');
-      }
-      await new Promise((r) => setTimeout(r, 380));
-      const overlay = readDemoOverlay();
-      const row = {
+      const sanitized = {
         ...record,
-        client_ts: roundIsoToMinute(record.client_ts || new Date()),
-        server_ts: roundIsoToMinute(new Date()),
-        session_id: record.session_id || config.demoSessionId || '2026-12-09',
-        code: preserveCodeString(record.code)
+        client_ts: roundIsoToMinute(record.client_ts || new Date())
       };
-      overlay.t1.push(row);
-      writeDemoOverlay(overlay);
-      return { ok: true, demo: true };
+      return postWithRetry(config.apiUrl, { stage: 't1', ...sanitized });
     },
-    async fetchDataset() {
-      const base = await loadBaseFixture();
-      const overlay = readDemoOverlay();
-      const t0 = [...(base.t0 || []), ...overlay.t0];
-      const t1 = [...(base.t1 || []), ...overlay.t1];
-      const sessions = extractSessions(t0, t1);
+    async fetchDataset(adminKey) {
+      const data = await postWithRetry(config.apiUrl, {
+        stage: 'admin_fetch',
+        key: adminKey
+      }, 1);
+      const t0 = Array.isArray(data.t0) ? data.t0 : [];
+      const t1 = Array.isArray(data.t1) ? data.t1 : [];
+      const sessions = Array.isArray(data.sessions) && data.sessions.length
+        ? data.sessions
+        : extractSessions(t0, t1);
       return {
         ok: true,
-        synthetic: true,
-        accepting_responses: isDemoAccepting(),
-        default_session: base.default_session || config.demoSessionId || sessions[0] || '2026-12-09',
+        api_version: data.api_version || 2,
+        accepting_responses: data.accepting_responses !== false,
+        default_session: sessions[0] || getActiveSessionId(config),
         sessions,
         t0,
         t1
       };
     },
-    async setAcceptingResponses(_adminKey, accepting) {
-      try {
-        localStorage.setItem(keys.demoAccepting, accepting ? 'true' : 'false');
-      } catch (_) { /* ignore */ }
-      return { ok: true, accepting_responses: Boolean(accepting) };
+    async setAcceptingResponses(adminKey, accepting) {
+      const res = await postWithRetry(config.apiUrl, {
+        stage: 'admin_set_accepting',
+        key: adminKey,
+        accepting: Boolean(accepting)
+      }, 1);
+      return { ok: true, accepting_responses: res.accepting_responses !== false };
     },
     async checkHealth() {
-      return {
-        ok: true,
-        api_version: 2,
-        app_id: 'uwaga-v2',
-        admin_key_configured: true,
-        accepting_responses: isDemoAccepting()
-      };
+      return checkBackendHealth(config.apiUrl);
     },
-    shiftDemoT0Timestamp(clientId, minutesBack = 15) {
-      const overlay = readDemoOverlay();
-      for (let i = overlay.t0.length - 1; i >= 0; i--) {
-        if (overlay.t0[i].client_id === clientId) {
-          overlay.t0[i].client_ts = roundIsoToMinute(new Date(Date.now() - minutesBack * 60000));
-          writeDemoOverlay(overlay);
-          break;
-        }
-      }
-    },
-    getVisitorT0(clientId) {
-      const overlay = readDemoOverlay();
-      for (let i = overlay.t0.length - 1; i >= 0; i--) {
-        if (overlay.t0[i].client_id === clientId) return overlay.t0[i];
-      }
-      return null;
-    },
-    resetDemoData() {
-      try {
-        localStorage.removeItem(keys.demoRecords);
-        localStorage.removeItem(keys.demoAccepting);
-      } catch (_) { /* ignore */ }
-      clearMeta(namespace);
-    }
+    shiftDemoT0Timestamp: () => {},
+    getVisitorT0: () => null,
+    resetDemoData: () => {}
   };
 }

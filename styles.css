@@ -30,6 +30,7 @@ body {
   line-height: 1.5;
 }
 
+/* @blind-strip-start */
 /* Demo top navigation bar (never rendered in live mode) */
 .demo-bar {
   background: #0f172a;
@@ -79,6 +80,7 @@ body {
 .demo-link.active { color: #fff; border-color: rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.12); }
 .demo-link.reset { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }
 .demo-link.reset:hover { background: rgba(239, 68, 68, 0.2); color: #fff; }
+/* @blind-strip-end */
 
 .wrap {
   max-width: 580px;
@@ -108,6 +110,7 @@ p { margin: 0 0 12px; }
 .sub { color: var(--muted); font-size: 0.92rem; }
 .small-note { color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
 
+/* @blind-strip-start */
 /* Fork Landing (Demo Variant 6B) */
 .fork-hero { text-align: center; margin-bottom: 18px; }
 .fork-hero h1 { font-size: 1.65rem; margin-bottom: 6px; }
@@ -148,6 +151,7 @@ p { margin: 0 0 12px; }
 }
 .fork-list li { margin-bottom: 5px; }
 .fork-actions { display: grid; gap: 8px; }
+/* @blind-strip-end */
 
 /* Form fields */
 .field { margin-bottom: 18px; }
@@ -395,6 +399,7 @@ input[type="password"]:focus { border-color: var(--primary); }
   text-wrap: balance;
 }
 
+/* @blind-strip-start */
 .demo-stage-panel {
   margin-top: 14px;
   background: #f1f5f9;
@@ -422,6 +427,7 @@ input[type="password"]:focus { border-color: var(--primary); }
   color: #334155;
   line-height: 1.45;
 }
+/* @blind-strip-end */
 
 /* Flanker UI */
 .fl-wrap {
@@ -715,6 +721,7 @@ body.is-live .fl-wrap { min-height: 100dvh; }
 #stat-coffee strong { color: #0f172a; }
 #stat-flanker, #stat-subj { text-align: center; }
 
+/* @blind-strip-start */
 /* Methodology & Field Post-Mortem page (Demo only) */
 .method-wrap {
   max-width: 920px;
@@ -852,6 +859,7 @@ body.is-live .fl-wrap { min-height: 100dvh; }
   color: var(--ok-tx);
   min-height: 1.2em;
 }
+/* @blind-strip-end */
 
 /* Dashboard anonymous session summary modal */
 .modal-backdrop {
@@ -1121,3 +1129,197 @@ input.k5b-num-input {
   .k5b-svg { width: 23px; height: 23px; }
   .k5b-lbl { font-size: 0.69rem; }
 }
+
+.mt-6 { margin-top: 6px; }
+.mt-8 { margin-top: 8px; }
+.mt-12 { margin-top: 12px; }
+.inline-btn { display: inline-block; text-decoration: none; }
+
+/* Discrete Privacy Footer & Modal (Blind Runner Art. 13 RODO) */
+.privacy-footer {
+  text-align: center;
+  padding: 6px 12px 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.privacy-dialog {
+  max-width: 560px;
+}
+.privacy-body {
+  font-size: 0.88rem;
+  line-height: 1.48;
+  color: #1e293b;
+}
+
+/* @blind-strip-start */
+/* Kreator Sesji Live & Local QR Cards (Main Repo Demo only) */
+.creator-wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 20px 18px 40px;
+}
+input.creator-input {
+  width: 100%;
+  font-size: 0.94rem;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  font-weight: 500;
+  padding: 10px 12px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  outline: none;
+}
+input.creator-input:focus { border-color: var(--primary); }
+.creator-two-col {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 12px;
+}
+.creator-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.creator-actions-row .btn {
+  width: auto;
+  padding: 11px 18px;
+  font-size: 0.94rem;
+}
+.creator-checklist {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 0.88rem;
+}
+.creator-checklist li { margin-bottom: 4px; }
+.creator-output-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.creator-output-head h2 {
+  margin: 0;
+  border: none;
+  padding: 0;
+}
+.creator-links-list {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.creator-link-card {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 13px;
+}
+.creator-link-card.is-admin {
+  background: #fffbeb;
+  border-color: #f59e0b;
+}
+.creator-link-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+}
+.creator-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #1e40af;
+  background: #eff6ff;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.creator-badge-warn {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.creator-url-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+input.creator-url-out {
+  flex: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  font-weight: 500;
+  padding: 7px 10px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+}
+.creator-url-row a.btn-sm { text-decoration: none; }
+.qr-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.qr-card {
+  background: #fff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.qr-svg-wrap {
+  width: 240px;
+  height: 240px;
+  max-width: 100%;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.qr-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.qr-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.qr-proj-dialog {
+  max-width: 560px;
+}
+.qr-proj-svg-wrap {
+  width: min(440px, 72vw);
+  height: min(440px, 72vw);
+  margin: 6px auto 12px;
+}
+
+@media (max-width: 720px) {
+  .creator-two-col, .qr-grid { grid-template-columns: 1fr; }
+}
+
+@media print {
+  .no-print, .demo-bar { display: none !important; }
+  body { background: #fff; }
+  .creator-wrap { max-width: 100%; padding: 0; }
+  .method-section { border: none; box-shadow: none; padding: 0; }
+  .qr-grid { grid-template-columns: 1fr 1fr; gap: 12mm; }
+  .qr-card { break-inside: avoid; border: 1.5px solid #0f172a; }
+  .qr-svg-wrap { width: 65mm; height: 65mm; }
+}
+/* @blind-strip-end */
