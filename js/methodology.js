@@ -77,7 +77,7 @@ export function renderMethodology({ app, config, onNavigate }) {
               <span class="debrief-point">Puenta: Nie — oczekiwania realnie modulują subiektywne odczuwanie stanu organizmu (predykcyjne przetwarzanie mózgu) oraz interpretację neutralnych sygnałów sensorycznych (ciepło, smak, zapach, przerwę w zajęciach).</span>
             </li>
             <li>
-              <strong>Czy w tej grupie subiektywna ocena sprawności (Wykres 3 po prawej) idzie w parze z behawioralnym wynikiem w 45-sekundowym zadaniu ze strzałkami (Wykres 3 po lewej)?</strong>
+              <strong>Czy w tej grupie subiektywna ocena sprawności (Wykres 3 po prawej) idzie w parze z behawioralnym wynikiem w 45-sekundowym zadaniu Flankera (Wykres 3 po lewej)?</strong>
               <span class="debrief-point">Puenta: Nawet gdy oczekiwania podnoszą poczucie własnej skuteczności, nie muszą przekładać się na wynik w zadaniu czasowym łączącym szybkość i dokładność odpowiedzi — choć w małej grupie oba wykresy mogą układać się różnie przez zmienność losową.</span>
             </li>
             <li>

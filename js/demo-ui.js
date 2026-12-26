@@ -58,7 +58,7 @@ export function renderDemoForkLanding({ app, config }) {
             <ul class="fork-list">
               <li>Krótka ankieta wstępna i kod uczestnika (3 ikony + liczba)</li>
               <li>Symulacja 15-minutowej przerwy jednym kliknięciem</li>
-              <li>Zadanie ze strzałkami, skale końcowe i ujawnienie procedury</li>
+              <li>Zadanie Flankera, skale końcowe i ujawnienie procedury</li>
             </ul>
           </div>
           <div class="fork-actions">
@@ -80,7 +80,7 @@ export function renderDemoForkLanding({ app, config }) {
           <div class="fork-actions">
             <a href="?etap=wyniki" class="btn secondary">Otwórz panel wyników</a>
             <div class="fork-sublinks">
-              <a href="?etap=t1&podglad=badacz">Podgląd zadania ze strzałkami</a>
+              <a href="?etap=t1&podglad=badacz">Podgląd zadania Flankera</a>
               <span aria-hidden="true">·</span>
               <a href="?etap=metodologia">Metodologia i dokumentacja</a>
             </div>
